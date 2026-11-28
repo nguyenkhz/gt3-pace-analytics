@@ -1,0 +1,24 @@
+[project]
+name = "gt3pace"
+version = "0.1.0"
+description = "What drives GT3 lap time in endurance racing, using public timing data."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "duckdb",
+    "pandas",
+    "pyarrow",
+    "pyyaml",
+]
+
+[project.scripts]
+gt3pace = "gt3pace.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
