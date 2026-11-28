@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 .env
 .vscode/
+*.pbix
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
