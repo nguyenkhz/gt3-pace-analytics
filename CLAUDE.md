@@ -12,8 +12,8 @@ You act in three roles, and never as the decision-maker:
 
 ## Rules
 - Before any change touching more than one file, show the plan and wait for my OK.
-- Never write code in `src/gt3pace/ingest.py`, `clean.py`, `features.py`, `sql/` or
-  `src/gt3pace/models/`. There, only explain, review and write tests.
+- Never write code in `src/gt3pace/ingest.py`, `clean.py`, `features.py`, `sql/`,
+  `src/gt3pace/models/` or `bi/`. There, only explain, review and write tests.
 - If something is ambiguous, ask instead of guessing.
 - Never commit or push. I do that myself.
 - Never edit or delete anything in `data/raw/`.
@@ -32,16 +32,24 @@ You act in three roles, and never as the decision-maker:
 - Do the 20% of work that delivers 80% of results first, then the rest.
 - When giving options, mark which is the high-value 20% and which can wait.
 - Simplest thing that works. Add tools only when a real pain point appears.
+- Get the core model working end-to-end before extra factors, robustness checks or dashboards.
+
+## What I own vs what you can build
+- **Mine:** ingest, cleaning, SQL, features, models, Power BI, interpreting results.
+- **You can build (on request):** scaffolding, config, tests, CLI wiring, Streamlit
+  layout/styling, front-end/JavaScript. I still review and verify all of it.
 
 ## Project
 GT3 Pace Analytics: what drives GT3 lap time in endurance racing, and how much
 each factor matters, using only public timing data. v1 = 2026 Rolex 24 at Daytona
-(IMSA classes GTD + GTDPRO), clean lap panel, then inference (event study, log lap
-time fixed effects, clustered SEs by car). Prediction/ML is v2, not v1.
+(IMSA classes GTD + GTDPRO), clean lap panel, then inference (per-stint baseline,
+event study, log lap time fixed effects, clustered SEs by car).
+Prediction/ML is v2, not v1.
 
 ## Environment
 - Windows, PowerShell, VS Code. Python 3.12 managed by uv (`uv run`, `uv add`).
 - DuckDB for SQL, pandas, statsmodels / linearmodels, pytest, Streamlit.
+- Power BI Desktop, saved as a Power BI Project (`.pbip`), reading tables from `data/processed/`.
 - No Make. The whole pipeline runs with `uv run gt3pace all`
   (entry point `src/gt3pace/cli.py`). Keep each stage a plain function I can run
   and debug on its own.
@@ -51,7 +59,7 @@ time fixed effects, clustered SEs by car). Prediction/ML is v2, not v1.
 - `data/interim/`, `data/processed/`: generated parquet (never committed)
 - `data/reference/`: small hand-built lookup CSVs (committed)
 - `sql/`: DuckDB queries   `src/gt3pace/`: Python package   `tests/`: pytest
-- `app/`: Streamlit dashboard   `reports/`: figures, tables, findings.md
+- `app/`: Streamlit app   `bi/`: Power BI project   `reports/`: figures, tables, findings.md
 
 ## Data quirks (Al Kamel CSVs)
 - Semicolon-separated, UTF-8 with BOM, column names padded with spaces,
@@ -62,3 +70,4 @@ time fixed effects, clustered SEs by car). Prediction/ML is v2, not v1.
 - Weather timestamps are UTC. Daytona local time = UTC−5.
 - Driver FIA ratings (Platinum/Gold/Silver/Bronze) are in the Results file,
   columns `DRIVERn_LICENSE`.
+- Never commit IMSA data, including inside Power BI files (`.pbix`, `.pbi/cache.abf`).
