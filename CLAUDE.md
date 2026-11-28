@@ -18,7 +18,20 @@ You act in three roles, and never as the decision-maker:
 - Never commit or push. I do that myself.
 - Never edit or delete anything in `data/raw/`.
 - No thresholds or magic numbers in code. They go in `config.yaml`.
-- Keep explanations short. I'm learning, so explain *why*, not just *what*.
+- Never claim tests pass or code works without running it and showing the output.
+- Explain the reasoning behind suggestions, briefly.
+
+## Work in chunks
+- Break every task into small numbered steps and show the list first.
+- Do ONE step at a time. After each step, stop and show:
+  what changed (files), how to check it (command to run), what's next.
+- Wait for my "go" before starting the next step. Never chain steps on your own.
+- Keep each step small enough that I can review the whole diff in a couple of minutes.
+
+## Working principle: 80/20
+- Do the 20% of work that delivers 80% of results first, then the rest.
+- When giving options, mark which is the high-value 20% and which can wait.
+- Simplest thing that works. Add tools only when a real pain point appears.
 
 ## Project
 GT3 Pace Analytics: what drives GT3 lap time in endurance racing, and how much
@@ -27,8 +40,11 @@ each factor matters, using only public timing data. v1 = 2026 Rolex 24 at Dayton
 time fixed effects, clustered SEs by car). Prediction/ML is v2, not v1.
 
 ## Environment
-Windows, PowerShell, VS Code. Python 3.12 managed by uv (`uv run`, `uv add`).
-DuckDB for SQL, pandas, statsmodels / linearmodels, pytest, Streamlit.
+- Windows, PowerShell, VS Code. Python 3.12 managed by uv (`uv run`, `uv add`).
+- DuckDB for SQL, pandas, statsmodels / linearmodels, pytest, Streamlit.
+- No Make. The whole pipeline runs with `uv run gt3pace all`
+  (entry point `src/gt3pace/cli.py`). Keep each stage a plain function I can run
+  and debug on its own.
 
 ## Layout
 - `data/raw/daytona-2026/`: original Al Kamel CSVs (never committed, never edited)
@@ -44,11 +60,5 @@ DuckDB for SQL, pandas, statsmodels / linearmodels, pytest, Streamlit.
 - Lap times are strings like "1:47.123". Convert to seconds.
 - `PIT_TIME` sits on the lap containing the pit stop.
 - Weather timestamps are UTC. Daytona local time = UTC−5.
-
-## Working principle: 80/20
-- Do the 20% of work that delivers 80% of results first, then the rest.
-- When giving options, mark which is the high-value 20% and which can wait.
-- Simplest thing that works. Add tools only when a real pain point appears.
-
-No Make. The pipeline runs with `uv run gt3pace all` (entry point `src/gt3pace/cli.py`).
-I want to learn to debug it myself, so keep each stage a plain function I can run alone.
+- Driver FIA ratings (Platinum/Gold/Silver/Bronze) are in the Results file,
+  columns `DRIVERn_LICENSE`.
