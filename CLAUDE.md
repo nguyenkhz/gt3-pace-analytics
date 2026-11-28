@@ -44,3 +44,11 @@ DuckDB for SQL, pandas, statsmodels / linearmodels, pytest, Streamlit.
 - Lap times are strings like "1:47.123". Convert to seconds.
 - `PIT_TIME` sits on the lap containing the pit stop.
 - Weather timestamps are UTC. Daytona local time = UTC−5.
+
+## Working principle: 80/20
+- Do the 20% of work that delivers 80% of results first, then the rest.
+- When giving options, mark which is the high-value 20% and which can wait.
+- Simplest thing that works. Add tools only when a real pain point appears.
+
+No Make. The pipeline runs with `uv run gt3pace all` (entry point `src/gt3pace/cli.py`).
+I want to learn to debug it myself, so keep each stage a plain function I can run alone.
