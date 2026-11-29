@@ -1,0 +1,11 @@
+# Project configuration. All thresholds and magic numbers live here, not in code.
+# Paths are relative to the repo root (the folder holding pyproject.toml).
+
+event: daytona-2026
+classes: [GTD, GTDPRO]
+
+paths:
+  raw: data/raw/daytona-2026
+  interim: data/interim
+  processed: data/processed
+  reference: data/reference
