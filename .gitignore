@@ -3,6 +3,9 @@ data/interim/
 data/processed/
 .venv/
 __pycache__/
+.pytest_cache/
+reports/**/*.parquet
+reports/**/*.csv
 .DS_Store
 .env
 .vscode/
