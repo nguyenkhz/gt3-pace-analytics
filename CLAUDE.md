@@ -71,3 +71,7 @@ Prediction/ML is v2, not v1.
 - Driver FIA ratings (Platinum/Gold/Silver/Bronze) are in the Results file,
   columns `DRIVERn_LICENSE`.
 - Never commit IMSA data, including inside Power BI files (`.pbix`, `.pbi/cache.abf`).
+- Read driver ratings directly from the raw Results file in ingest. Never copy
+  IMSA rows into data/reference/ (it's committed). Only hand-built lookups go there.
+
+  
