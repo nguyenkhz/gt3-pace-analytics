@@ -50,3 +50,11 @@ The whole pipeline runs with one command:
 
 ## Data
 Raw timing data comes from IMSA's and WEC's official results sites and is not included in this repo.
+
+## How this project is built
+I lead the project: the research question, identification strategy, model
+specifications and interpretation of results are mine.
+I use [Claude Code](https://claude.com/claude-code) for the routine work:
+scaffolding, boilerplate, tests, and turning my specifications into code.
+I review every line before it's committed.
+

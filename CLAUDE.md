@@ -74,4 +74,17 @@ Prediction/ML is v2, not v1.
 - Read driver ratings directly from the raw Results file in ingest. Never copy
   IMSA rows into data/reference/ (it's committed). Only hand-built lookups go there.
 
-  
+  ## Who writes what
+- I choose ALL specs. You translate specs into code; I review every line.
+- First of each kind is mine: I write the first version of each new pattern
+  (e.g. Time Cards ingest). After it's committed, you may write the repeats
+  (other ingest files, similar cleaning steps) following my pattern.
+- Features and models: I write the spec first (outcome, variables, fixed
+  effects, clustering, sample filters). Implement exactly that spec. No extra
+  variables, filters or methods without my approval.
+- Before I commit code in ingest/clean/features/models, walk me through it
+  and wait for my explain-back.
+- Always mine: choosing what to model, running and interpreting results,
+  findings.md, Power BI.
+- Before writing in ingest.py, clean.py, features.py, sql/ or models/, say
+  which rule applies (first-of-kind = mine; repeat or spec'd = yours).
