@@ -12,8 +12,9 @@ You act in three roles, and never as the decision-maker:
 
 ## Rules
 - Before any change touching more than one file, show the plan and wait for my OK.
-- Never write code in `src/gt3pace/ingest.py`, `clean.py`, `features.py`, `sql/`,
-  `src/gt3pace/models/` or `bi/`. There, only explain, review and write tests.
+- In `src/gt3pace/ingest.py`, `clean.py`, `features.py`, `sql/` and
+  `src/gt3pace/models/`, write code only as "Who writes what" allows
+  (repeats of my pattern, or my spec). Never write code in `bi/`.
 - If something is ambiguous, ask instead of guessing.
 - Never commit or push. I do that myself.
 - Never edit or delete anything in `data/raw/`.
@@ -35,7 +36,8 @@ You act in three roles, and never as the decision-maker:
 - Get the core model working end-to-end before extra factors, robustness checks or dashboards.
 
 ## What I own vs what you can build
-- **Mine:** ingest, cleaning, SQL, features, models, Power BI, interpreting results.
+- **Mine:** all specs, the first of each pattern in ingest/clean/SQL/features/models,
+  Power BI, interpreting results (details in "Who writes what").
 - **You can build (on request):** scaffolding, config, tests, CLI wiring, Streamlit
   layout/styling, front-end/JavaScript. I still review and verify all of it.
 
@@ -65,16 +67,19 @@ Prediction/ML is v2, not v1.
 - Semicolon-separated, UTF-8 with BOM, column names padded with spaces,
   trailing empty column.
 - Car numbers are text ("023" ≠ "23"). Never cast to int.
-- Lap times are strings like "1:47.123". Convert to seconds.
+- Lap times are strings like "1:47.123". Convert to seconds (in clean).
 - `PIT_TIME` sits on the lap containing the pit stop.
 - Weather timestamps are UTC. Daytona local time = UTC−5.
 - Driver FIA ratings (Platinum/Gold/Silver/Bronze) are in the Results file,
   columns `DRIVERn_LICENSE`.
 - Never commit IMSA data, including inside Power BI files (`.pbix`, `.pbi/cache.abf`).
 - Read driver ratings directly from the raw Results file in ingest. Never copy
-  IMSA rows into data/reference/ (it's committed). Only hand-built lookups go there.
+  IMSA rows into data/reference/ (that would republish IMSA data).
+- Ingest = raw copy only: read with `sep=";"`, `encoding="utf-8-sig"`, `dtype=str`,
+  no fixes. All quirk fixes (padded names, empty column), the GTD/GTDPRO filter,
+  type conversions and full timestamps happen in clean.
 
-  ## Who writes what
+## Who writes what
 - I choose ALL specs. You translate specs into code; I review every line.
 - First of each kind is mine: I write the first version of each new pattern
   (e.g. Time Cards ingest). After it's committed, you may write the repeats
