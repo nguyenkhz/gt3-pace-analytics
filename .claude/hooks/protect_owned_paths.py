@@ -71,9 +71,13 @@ def is_shell_write(command: str, prefixes: list[str]) -> bool:
     ``prefixes`` come from path_prefixes(), e.g. 'data/raw/', 'sql/',
     'src/gt3pace/clean.py'.
     """
-    # TODO(human): decide which commands count as writes and return True
-    # only when one of them is aimed at a protected prefix.
-    return False
+    write_words = [">", "set-content", "add-content", "out-file",
+                   "remove-item", "del ", "rm ", "move-item", "rename-item",
+                   "mv ", "copy-item", "cp ", "new-item", "tee ", "sed -i"]
+    has_write_word = any(word in command for word in write_words)
+    has_protected = any(place in command for place in prefixes)
+    return has_write_word and has_protected
+    
 
 
 def block(target: str) -> None:
