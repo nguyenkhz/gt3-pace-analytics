@@ -9,3 +9,8 @@ paths:
   interim: data/interim
   processed: data/processed
   reference: data/reference
+
+files:
+  timecards: "23_Time Cards_Race.csv"
+  laps: laps.parquet
+  

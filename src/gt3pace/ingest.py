@@ -14,9 +14,9 @@ def read_timecard(path) -> pd.DataFrame:
 # and run the function defined in 2.
 if __name__=="__main__":
     cfg = load_config()
-    in_path = cfg["paths"]["raw"]/"23_Time Cards_Race.csv"
+    in_path = cfg["paths"]["raw"] / cfg["files"]["timecards"]
     laps = read_timecard(in_path)
-    out_path = cfg["paths"]["interim"]/"laps.parquet"
+    out_path = cfg["paths"]["interim"] / cfg["files"]["laps"]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     laps.to_parquet(out_path,index=False)
     print(f"Saved {laps.shape[0]} rows to {out_path}") 
