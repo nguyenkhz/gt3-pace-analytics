@@ -14,6 +14,7 @@ def read_timecard(path) -> pd.DataFrame:
 # and run the function defined in 2.
 if __name__=="__main__":
     cfg = load_config()
-    path = cfg["paths"]["raw"]/"23_Time Cards_Race.csv"
-    laps = read_timecard(path)
-    print(laps.shape)
+    in_path = cfg["paths"]["raw"]/"23_Time Cards_Race.csv"
+    laps = read_timecard(in_path)
+    out_path = cfg["paths"]["interim"]/"laps.parquet"
+    print(out_path)
