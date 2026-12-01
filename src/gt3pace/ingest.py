@@ -17,4 +17,7 @@ if __name__=="__main__":
     in_path = cfg["paths"]["raw"]/"23_Time Cards_Race.csv"
     laps = read_timecard(in_path)
     out_path = cfg["paths"]["interim"]/"laps.parquet"
-    print(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    laps.to_parquet(out_path,index=False)
+    print(f"Saved {laps.shape[0]} rows to {out_path}") 
+    
