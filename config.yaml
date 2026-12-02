@@ -13,4 +13,6 @@ paths:
 files:
   timecards: "23_Time Cards_Race.csv"
   laps: laps.parquet
+  weather: "26_Weather_Race.csv"
+  weather_out: weather.parquet
   
