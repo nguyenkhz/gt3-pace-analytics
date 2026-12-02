@@ -3,15 +3,17 @@
 import argparse
 from collections.abc import Callable
 
+from gt3pace import ingest
 from gt3pace.config import load_config
 
 # Pipeline stages, in the order `gt3pace all` runs them.
 STAGES: list[str] = ["ingest","clean","features","models","report"]
 
 # Stage name -> function that takes the loaded config dict.
-# Add an entry once a stage has real code, e.g. after `from gt3pace import ingest`:
-#     "ingest": ingest.run,
-RUNNERS: dict[str, Callable[[dict], None]] = {}
+# Add an entry once a stage has real code.
+RUNNERS: dict[str, Callable[[dict], None]] = {
+    "ingest": ingest.run,
+}
 
 
 def run_stage(name: str, cfg: dict) -> None:

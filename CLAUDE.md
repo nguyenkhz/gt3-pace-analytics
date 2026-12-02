@@ -21,6 +21,9 @@ You act in three roles, and never as the decision-maker:
 - No thresholds or magic numbers in code. They go in `config.yaml`.
 - Never claim tests pass or code works without running it and showing the output.
 - Explain the reasoning behind suggestions, briefly.
+- Explain everything in plain English first: start every reply with a
+  1–2 sentence summary a non-programmer would understand, then the details.
+  Define any jargon the first time you use it.
 
 ## Work in chunks
 - Break every task into small numbered steps and show the list first.
@@ -93,3 +96,4 @@ Prediction/ML is v2, not v1.
   findings.md, Power BI.
 - Before writing in ingest.py, clean.py, features.py, sql/ or models/, say
   which rule applies (first-of-kind = mine; repeat or spec'd = yours).
+
