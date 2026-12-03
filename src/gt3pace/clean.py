@@ -5,6 +5,7 @@ from gt3pace.config import load_config
 
 def tidy_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Strip white space from column names and drop empty 'Unnamed' columns."""
+    df = df.copy()
     df.columns = df.columns.str.strip()
     empty_cols = df.columns[df.columns.str.startswith("Unnamed")]
     df = df.drop(columns=empty_cols)
