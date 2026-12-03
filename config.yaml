@@ -15,4 +15,4 @@ files:
   laps: laps.parquet
   weather: "26_Weather_Race.csv"
   weather_out: weather.parquet
-  
+  laps_clean: laps_clean.parquet
