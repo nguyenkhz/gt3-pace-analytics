@@ -11,6 +11,7 @@ def tidy_columns(df: pd.DataFrame) -> pd.DataFrame:
     df = df.drop(columns=empty_cols)
     return df
     
+    
 def run(cfg: dict) -> None:
     """Read interim laps, tidy the column names, save as laps_clean parquet."""
     in_path = cfg["paths"]["interim"] / cfg["files"]["laps"]    
@@ -20,7 +21,7 @@ def run(cfg: dict) -> None:
     tidy_laps.to_parquet(out_path, index=False)
     print(f"Saved {tidy_laps.shape[0]} rows to {out_path}") 
 
-# 4. Quick check: only when this file is run directly
+# Quick check: only when this file is run directly
 if __name__ == "__main__":
     cfg = load_config()
     run(cfg)
