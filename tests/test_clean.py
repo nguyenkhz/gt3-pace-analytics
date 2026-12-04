@@ -1,20 +1,23 @@
 import pandas as pd
 import pytest
 
-from gt3pace.clean import run, tidy_columns
+from gt3pace.clean import filter_classes, run, tidy_columns
 
 
 @pytest.fixture
 def raw_laps():
     """Small fake interim laps table, shaped like ingest's raw copy:
-    padded column names, trailing empty 'Unnamed' column, all values text."""
+    padded column names, trailing empty 'Unnamed' column, all values text.
+    CLASS is padded here so run must tidy names before filtering on it;
+    the GTP row is the one the class filter should drop."""
     return pd.DataFrame(
         {
-            "NUMBER": ["023", "23"],
-            " LAP_NUMBER": ["1", "1"],
-            " LAP_TIME": ["2:55.481", "1:47.123"],
-            "PIT_TIME": [None, "0:45.000"],
-            "Unnamed: 4": [None, None],
+            "NUMBER": ["023", "23", "7"],
+            " LAP_NUMBER": ["1", "1", "1"],
+            " LAP_TIME": ["2:55.481", "1:47.123", "1:35.000"],
+            "PIT_TIME": [None, "0:45.000", None],
+            " CLASS": ["GTD", "GTDPRO", "GTP"],
+            "Unnamed: 5": [None, None, None],
         }
     )
 
@@ -23,30 +26,62 @@ def test_tidy_strips_padded_names(raw_laps):
     df = tidy_columns(raw_laps)
     assert "LAP_NUMBER" in df.columns
     assert "LAP_TIME" in df.columns
+    assert "CLASS" in df.columns
     assert not any(c != c.strip() for c in df.columns)
 
 
 def test_tidy_drops_unnamed_column(raw_laps):
     df = tidy_columns(raw_laps)
     assert not any(c.startswith("Unnamed") for c in df.columns)
-    assert list(df.columns) == ["NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME"]
+    assert list(df.columns) == [
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME", "CLASS"
+    ]
 
 
 def test_tidy_keeps_data_unchanged(raw_laps):
     # Only column names change; values (car numbers as text, lap time
     # strings, missing PIT_TIME) are converted later, not here.
     df = tidy_columns(raw_laps)
-    assert len(df) == 2
-    assert df["NUMBER"].tolist() == ["023", "23"]
-    assert df["LAP_TIME"].tolist() == ["2:55.481", "1:47.123"]
-    assert df["PIT_TIME"].isna().tolist() == [True, False]
+    assert len(df) == 3
+    assert df["NUMBER"].tolist() == ["023", "23", "7"]
+    assert df["LAP_TIME"].tolist() == ["2:55.481", "1:47.123", "1:35.000"]
+    assert df["PIT_TIME"].isna().tolist() == [True, False, True]
 
 
 def test_tidy_does_not_modify_input(raw_laps):
-    # Expected to FAIL until tidy_columns stops renaming the caller's table.
+    # Guards the df.copy() fix: renaming must not leak into the caller's table.
     before = list(raw_laps.columns)
     tidy_columns(raw_laps)
     assert list(raw_laps.columns) == before
+
+
+@pytest.fixture
+def tidy_laps():
+    """Already-tidy table, so filter_classes is tested on its own."""
+    return pd.DataFrame(
+        {
+            "NUMBER": ["023", "23", "7"],
+            "CLASS": ["GTD", "GTDPRO", "GTP"],
+        }
+    )
+
+
+def test_filter_keeps_listed_classes(tidy_laps):
+    df = filter_classes(tidy_laps, ["GTD", "GTDPRO"])
+    assert df["CLASS"].tolist() == ["GTD", "GTDPRO"]
+    assert df["NUMBER"].tolist() == ["023", "23"]
+
+
+def test_filter_drops_other_classes(tidy_laps):
+    df = filter_classes(tidy_laps, ["GTD", "GTDPRO"])
+    assert "GTP" not in df["CLASS"].tolist()
+    assert len(df) == 2
+
+
+def test_filter_does_not_modify_input(tidy_laps):
+    filter_classes(tidy_laps, ["GTD", "GTDPRO"])
+    assert len(tidy_laps) == 3
+    assert tidy_laps["CLASS"].tolist() == ["GTD", "GTDPRO", "GTP"]
 
 
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
@@ -56,10 +91,15 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     cfg = {
         "paths": {"interim": interim},
         "files": {"laps": "laps.parquet", "laps_clean": "laps_clean.parquet"},
+        "classes": ["GTD", "GTDPRO"],
     }
     run(cfg)
 
     out = pd.read_parquet(interim / "laps_clean.parquet")
-    assert list(out.columns) == ["NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME"]
+    assert list(out.columns) == [
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME", "CLASS"
+    ]
+    assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
+    assert "GTP" not in out["CLASS"].tolist()
     assert out["NUMBER"].tolist() == ["023", "23"]  # text survives parquet
     assert "Saved 2 rows" in capsys.readouterr().out
