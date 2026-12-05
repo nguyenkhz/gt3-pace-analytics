@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from gt3pace.clean import filter_classes, run, tidy_columns
+from gt3pace.clean import convert_laptimes_to_secs, filter_classes, run, tidy_columns
 
 
 @pytest.fixture
@@ -84,6 +84,33 @@ def test_filter_does_not_modify_input(tidy_laps):
     assert tidy_laps["CLASS"].tolist() == ["GTD", "GTDPRO", "GTP"]
 
 
+@pytest.fixture
+def lap_times():
+    """Already-tidy table, so convert_laptimes_to_secs is tested on its own."""
+    return pd.DataFrame({"LAP_TIME": ["2:55.481", "1:47.123", "1:35.000"]})
+
+
+def test_convert_gives_correct_seconds(lap_times):
+    df = convert_laptimes_to_secs(lap_times)
+    # approx: decimals in binary may differ in the last digits
+    assert df["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123, 95.0])
+
+
+def test_convert_keeps_lap_time_text(lap_times):
+    df = convert_laptimes_to_secs(lap_times)
+    assert df["LAP_TIME"].tolist() == ["2:55.481", "1:47.123", "1:35.000"]
+
+
+def test_convert_new_column_is_float(lap_times):
+    df = convert_laptimes_to_secs(lap_times)
+    assert df["LAP_TIME_SEC"].dtype == "float64"
+
+
+def test_convert_does_not_modify_input(lap_times):
+    convert_laptimes_to_secs(lap_times)
+    assert list(lap_times.columns) == ["LAP_TIME"]
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -97,9 +124,11 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
 
     out = pd.read_parquet(interim / "laps_clean.parquet")
     assert list(out.columns) == [
-        "NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME", "CLASS"
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME", "CLASS", "LAP_TIME_SEC"
     ]
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()
     assert out["NUMBER"].tolist() == ["023", "23"]  # text survives parquet
+    # approx: decimals in binary may differ in the last digits
+    assert out["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123])
     assert "Saved 2 rows" in capsys.readouterr().out

@@ -18,15 +18,26 @@ def filter_classes(df: pd.DataFrame, classes: list) -> pd.DataFrame:
     return df[mask].copy()
 
 
+def convert_laptimes_to_secs(df: pd.DataFrame) -> pd.DataFrame:
+    """Taking lap times in minutes and converting it into seconds"""
+    df = df.copy()
+    parts = df["LAP_TIME"].str.split(":",expand=True)
+    float_parts = parts.astype(float)
+    lap_in_sec = float_parts[0]*60 + float_parts[1]
+    df["LAP_TIME_SEC"] = lap_in_sec
+    return df
+
+
 def run(cfg: dict) -> None:
-    """Read interim laps, tidy columns, keep GT3 classes, save as laps_clean parquet."""
+    """Read interim laps, tidy columns, keep GT3 classes and add lap times in seconds, save as laps_clean parquet."""
     in_path = cfg["paths"]["interim"] / cfg["files"]["laps"]
     laps = pd.read_parquet(in_path)
     tidy_laps = tidy_columns(laps)
     gt3_laps = filter_classes(tidy_laps, cfg["classes"])
+    converted_laps = convert_laptimes_to_secs(gt3_laps)
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
-    gt3_laps.to_parquet(out_path, index=False)
-    print(f"Saved {gt3_laps.shape[0]} rows to {out_path}")
+    converted_laps.to_parquet(out_path, index=False)
+    print(f"Saved {converted_laps.shape[0]} rows to {out_path}")
 
 
 # Quick check: only when this file is run directly
