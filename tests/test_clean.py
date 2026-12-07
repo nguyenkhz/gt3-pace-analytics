@@ -1,7 +1,13 @@
 import pandas as pd
 import pytest
 
-from gt3pace.clean import convert_laptimes_to_secs, filter_classes, run, tidy_columns
+from gt3pace.clean import (
+    convert_elapsed_to_secs,
+    convert_laptimes_to_secs,
+    filter_classes,
+    run,
+    tidy_columns,
+)
 
 
 @pytest.fixture
@@ -15,9 +21,10 @@ def raw_laps():
             "NUMBER": ["023", "23", "7"],
             " LAP_NUMBER": ["1", "1", "1"],
             " LAP_TIME": ["2:55.481", "1:47.123", "1:35.000"],
+            " ELAPSED": ["2:55.481", "10:31:38.037", "24:03:04.694"],
             "PIT_TIME": [None, "0:45.000", None],
             " CLASS": ["GTD", "GTDPRO", "GTP"],
-            "Unnamed: 5": [None, None, None],
+            "Unnamed: 6": [None, None, None],
         }
     )
 
@@ -27,6 +34,7 @@ def test_tidy_strips_padded_names(raw_laps):
     assert "LAP_NUMBER" in df.columns
     assert "LAP_TIME" in df.columns
     assert "CLASS" in df.columns
+    assert "ELAPSED" in df.columns
     assert not any(c != c.strip() for c in df.columns)
 
 
@@ -34,7 +42,7 @@ def test_tidy_drops_unnamed_column(raw_laps):
     df = tidy_columns(raw_laps)
     assert not any(c.startswith("Unnamed") for c in df.columns)
     assert list(df.columns) == [
-        "NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME", "CLASS"
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "ELAPSED", "PIT_TIME", "CLASS"
     ]
 
 
@@ -111,6 +119,41 @@ def test_convert_does_not_modify_input(lap_times):
     assert list(lap_times.columns) == ["LAP_TIME"]
 
 
+@pytest.fixture
+def elapsed_times():
+    """Already-tidy table, so convert_elapsed_to_secs is tested on its own.
+    Covers both formats: M:SS (first race hour) and H:MM:SS, including the
+    last M:SS value before the switch and hour 24 at the finish."""
+    return pd.DataFrame(
+        {"ELAPSED": ["2:29.028", "59:57.742", "10:31:38.037", "24:03:04.694"]}
+    )
+
+
+def test_elapsed_gives_correct_seconds(elapsed_times):
+    df = convert_elapsed_to_secs(elapsed_times)
+    # approx: decimals in binary may differ in the last digits
+    assert df["ELAPSED_SEC"].tolist() == pytest.approx(
+        [149.028, 3597.742, 37898.037, 86584.694]
+    )
+
+
+def test_elapsed_keeps_elapsed_text(elapsed_times):
+    df = convert_elapsed_to_secs(elapsed_times)
+    assert df["ELAPSED"].tolist() == [
+        "2:29.028", "59:57.742", "10:31:38.037", "24:03:04.694"
+    ]
+
+
+def test_elapsed_new_column_is_float(elapsed_times):
+    df = convert_elapsed_to_secs(elapsed_times)
+    assert df["ELAPSED_SEC"].dtype == "float64"
+
+
+def test_elapsed_does_not_modify_input(elapsed_times):
+    convert_elapsed_to_secs(elapsed_times)
+    assert list(elapsed_times.columns) == ["ELAPSED"]
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -124,11 +167,14 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
 
     out = pd.read_parquet(interim / "laps_clean.parquet")
     assert list(out.columns) == [
-        "NUMBER", "LAP_NUMBER", "LAP_TIME", "PIT_TIME", "CLASS", "LAP_TIME_SEC"
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "ELAPSED", "PIT_TIME", "CLASS",
+        "LAP_TIME_SEC", "ELAPSED_SEC",
     ]
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()
     assert out["NUMBER"].tolist() == ["023", "23"]  # text survives parquet
     # approx: decimals in binary may differ in the last digits
     assert out["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123])
+    # one M:SS and one H:MM:SS value survive the class filter
+    assert out["ELAPSED_SEC"].tolist() == pytest.approx([175.481, 37898.037])
     assert "Saved 2 rows" in capsys.readouterr().out

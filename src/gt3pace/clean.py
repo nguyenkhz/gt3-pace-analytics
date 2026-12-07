@@ -28,6 +28,18 @@ def convert_laptimes_to_secs(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def convert_elapsed_to_secs(df: pd.DataFrame)-> pd.DataFrame:
+    """Taking elapsed laptime and converting it into seconds"""
+    df = df.copy()
+    has_hours = df["ELAPSED"].str.count(":") == 2
+    elapsed_padded = df["ELAPSED"].where(has_hours, "0:"+df["ELAPSED"])
+    split_elapsed = elapsed_padded.str.split(":", expand = True).astype(float)
+    converted_elapsed = split_elapsed[0]*3600 + split_elapsed[1]*60 + split_elapsed[2]
+    df["ELAPSED_SEC"]=converted_elapsed
+    return df
+    
+    
+
 def run(cfg: dict) -> None:
     """Read interim laps, tidy columns, keep GT3 classes and add lap times in seconds, save as laps_clean parquet."""
     in_path = cfg["paths"]["interim"] / cfg["files"]["laps"]
@@ -35,9 +47,10 @@ def run(cfg: dict) -> None:
     tidy_laps = tidy_columns(laps)
     gt3_laps = filter_classes(tidy_laps, cfg["classes"])
     converted_laps = convert_laptimes_to_secs(gt3_laps)
+    elapsed_laps = convert_elapsed_to_secs(converted_laps)
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
-    converted_laps.to_parquet(out_path, index=False)
-    print(f"Saved {converted_laps.shape[0]} rows to {out_path}")
+    elapsed_laps.to_parquet(out_path, index=False)
+    print(f"Saved {elapsed_laps.shape[0]} rows to {out_path}")
 
 
 # Quick check: only when this file is run directly

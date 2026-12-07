@@ -2,6 +2,9 @@
 # Paths are relative to the repo root (the folder holding pyproject.toml).
 
 event: daytona-2026
+race_start_utc: "2026-01-24 18:40:27.399"
+# First lap at hour and date converted into UTC
+# All date-time are standardised in UTC
 classes: [GTD, GTDPRO]
 
 paths:
