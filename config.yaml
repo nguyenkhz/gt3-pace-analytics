@@ -5,6 +5,8 @@ event: daytona-2026
 race_start_utc: "2026-01-24 18:40:27.399"
 # First lap at hour and date converted into UTC
 # All date-time are standardised in UTC
+local_timezone: America/New_York
+# Daytona local time zone (UTC-5 in January); the raw HOUR column is in it
 classes: [GTD, GTDPRO]
 
 paths:

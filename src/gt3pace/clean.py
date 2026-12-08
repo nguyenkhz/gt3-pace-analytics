@@ -39,6 +39,13 @@ def convert_elapsed_to_secs(df: pd.DataFrame)-> pd.DataFrame:
     return df
     
     
+def convert_lap_end_utc(df: pd.DataFrame, race_time_start: str) -> pd.DataFrame:
+    """Add a LAP_END_UTC column: the moment each lap ended, as race start (UTC) + ELAPSED_SEC."""
+    df=df.copy()
+    start=pd.to_datetime(race_time_start, utc=True)
+    elapsed = pd.to_timedelta(df["ELAPSED_SEC"], unit='s')
+    df["LAP_END_UTC"]=start+elapsed
+    return df
 
 def run(cfg: dict) -> None:
     """Read interim laps, tidy columns, keep GT3 classes and add lap times in seconds, save as laps_clean parquet."""
@@ -48,9 +55,10 @@ def run(cfg: dict) -> None:
     gt3_laps = filter_classes(tidy_laps, cfg["classes"])
     converted_laps = convert_laptimes_to_secs(gt3_laps)
     elapsed_laps = convert_elapsed_to_secs(converted_laps)
+    utc_laps = convert_lap_end_utc(elapsed_laps, cfg["race_start_utc"])    
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
-    elapsed_laps.to_parquet(out_path, index=False)
-    print(f"Saved {elapsed_laps.shape[0]} rows to {out_path}")
+    utc_laps.to_parquet(out_path, index=False)
+    print(f"Saved {utc_laps.shape[0]} rows to {out_path}")
 
 
 # Quick check: only when this file is run directly

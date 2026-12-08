@@ -3,11 +3,14 @@ import pytest
 
 from gt3pace.clean import (
     convert_elapsed_to_secs,
+    convert_lap_end_utc,
     convert_laptimes_to_secs,
     filter_classes,
     run,
     tidy_columns,
 )
+from gt3pace.config import load_config
+from gt3pace.ingest import read_timecard
 
 
 @pytest.fixture
@@ -154,6 +157,65 @@ def test_elapsed_does_not_modify_input(elapsed_times):
     assert list(elapsed_times.columns) == ["ELAPSED"]
 
 
+# Written here, not read from config.yaml, so these tests check the
+# function alone; the config value is checked by the typo-guard test.
+TEST_RACE_START = "2026-01-24 18:40:27.399"
+
+
+@pytest.fixture
+def elapsed_secs():
+    """Already-converted ELAPSED_SEC: first lap, after the UTC date
+    change, and the finish (hour 24)."""
+    return pd.DataFrame({"ELAPSED_SEC": [175.481, 37898.037, 86584.694]})
+
+
+def test_lap_end_gives_correct_utc(elapsed_secs):
+    df = convert_lap_end_utc(elapsed_secs, TEST_RACE_START)
+    expected = pd.to_datetime(
+        [
+            "2026-01-24 18:43:22.880",  # short: same day as the start
+            "2026-01-25 05:12:05.436",  # long: rolls over to the next day
+            "2026-01-25 18:43:32.093",  # finish
+        ],
+        utc=True,
+    )
+    gap = (df["LAP_END_UTC"] - expected).abs()
+    assert (gap <= pd.Timedelta("1ms")).all()  # float seconds, ~1 ms tolerance
+
+
+def test_lap_end_is_utc_aware(elapsed_secs):
+    df = convert_lap_end_utc(elapsed_secs, TEST_RACE_START)
+    assert str(df["LAP_END_UTC"].dtype) == "datetime64[ns, UTC]"
+
+
+def test_lap_end_does_not_modify_input(elapsed_secs):
+    convert_lap_end_utc(elapsed_secs, TEST_RACE_START)
+    assert list(elapsed_secs.columns) == ["ELAPSED_SEC"]
+
+
+def test_race_start_matches_raw_hour():
+    """Typo guard for config.yaml: race start + ELAPSED, shown in local time,
+    must have the same clock time as the raw HOUR column. Reads the raw file
+    (never committed), so it is skipped on a fresh clone without data/raw/."""
+    cfg = load_config()
+    raw_path = cfg["paths"]["raw"] / cfg["files"]["timecards"]
+    if not raw_path.exists():
+        pytest.skip(f"raw Time Cards not found: {raw_path}")
+
+    laps = tidy_columns(read_timecard(raw_path))[["ELAPSED", "HOUR"]]
+    laps = convert_elapsed_to_secs(laps).sort_values("ELAPSED_SEC")
+    # a few rows across the race: first lap, mid-race (after local midnight), finish
+    n = len(laps)
+    sample = laps.iloc[[0, n // 2, n - 1]]
+
+    df = convert_lap_end_utc(sample, cfg["race_start_utc"])
+    local = df["LAP_END_UTC"].dt.tz_convert(cfg["local_timezone"])
+    clock = local - local.dt.normalize()  # time since local midnight
+    hour = pd.to_timedelta(df["HOUR"])
+    gap = (clock - hour).abs()
+    assert (gap <= pd.Timedelta("1ms")).all(), df.assign(LOCAL=local, GAP=gap)
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -162,13 +224,14 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
         "paths": {"interim": interim},
         "files": {"laps": "laps.parquet", "laps_clean": "laps_clean.parquet"},
         "classes": ["GTD", "GTDPRO"],
+        "race_start_utc": "2026-01-24 18:40:27.399",
     }
     run(cfg)
 
     out = pd.read_parquet(interim / "laps_clean.parquet")
     assert list(out.columns) == [
         "NUMBER", "LAP_NUMBER", "LAP_TIME", "ELAPSED", "PIT_TIME", "CLASS",
-        "LAP_TIME_SEC", "ELAPSED_SEC",
+        "LAP_TIME_SEC", "ELAPSED_SEC", "LAP_END_UTC",
     ]
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()
@@ -177,4 +240,11 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     assert out["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123])
     # one M:SS and one H:MM:SS value survive the class filter
     assert out["ELAPSED_SEC"].tolist() == pytest.approx([175.481, 37898.037])
+    # race start + ELAPSED_SEC; the second lap ends on the next UTC day
+    expected_end = pd.to_datetime(
+        ["2026-01-24 18:43:22.880", "2026-01-25 05:12:05.436"], utc=True
+    )
+    gap = (out["LAP_END_UTC"] - expected_end).abs()
+    assert (gap <= pd.Timedelta("1ms")).all()  # float seconds, ~1 ms tolerance
+    assert str(out["LAP_END_UTC"].dt.tz) == "UTC"  # time zone survives parquet
     assert "Saved 2 rows" in capsys.readouterr().out
