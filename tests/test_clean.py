@@ -4,6 +4,7 @@ import pytest
 from gt3pace.clean import (
     convert_elapsed_to_secs,
     convert_lap_end_utc,
+    convert_lapnumber_to_int,
     convert_laptimes_to_secs,
     filter_classes,
     run,
@@ -216,6 +217,42 @@ def test_race_start_matches_raw_hour():
     assert (gap <= pd.Timedelta("1ms")).all(), df.assign(LOCAL=local, GAP=gap)
 
 
+@pytest.fixture
+def lap_numbers():
+    """Already-tidy table, so convert_lapnumber_to_int is tested on its own.
+    Lap numbers are scrambled: as text they would sort "1", "10", "2", "9"."""
+    return pd.DataFrame(
+        {
+            "NUMBER": ["023", "7", "023", "7"],
+            "LAP_NUMBER": ["10", "2", "9", "1"],
+        }
+    )
+
+
+def test_lapnumber_is_int64(lap_numbers):
+    df = convert_lapnumber_to_int(lap_numbers)
+    assert df["LAP_NUMBER"].dtype == "int64"
+
+
+def test_lapnumber_sorts_numerically(lap_numbers):
+    df = convert_lapnumber_to_int(lap_numbers)
+    assert df["LAP_NUMBER"].sort_values().tolist() == [1, 2, 9, 10]
+
+
+def test_lapnumber_keeps_car_number_text(lap_numbers):
+    # "023" and "23" are different cars; NUMBER must never become a number
+    df = convert_lapnumber_to_int(lap_numbers)
+    assert df["NUMBER"].tolist() == ["023", "7", "023", "7"]
+    assert not pd.api.types.is_numeric_dtype(df["NUMBER"])
+
+
+def test_lapnumber_does_not_modify_input(lap_numbers):
+    dtype_before = lap_numbers["LAP_NUMBER"].dtype
+    convert_lapnumber_to_int(lap_numbers)
+    assert lap_numbers["LAP_NUMBER"].tolist() == ["10", "2", "9", "1"]
+    assert lap_numbers["LAP_NUMBER"].dtype == dtype_before
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -236,6 +273,8 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()
     assert out["NUMBER"].tolist() == ["023", "23"]  # text survives parquet
+    assert out["LAP_NUMBER"].dtype == "int64"  # integer survives parquet
+    assert out["LAP_NUMBER"].tolist() == [1, 1]
     # approx: decimals in binary may differ in the last digits
     assert out["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123])
     # one M:SS and one H:MM:SS value survive the class filter

@@ -47,6 +47,14 @@ def convert_lap_end_utc(df: pd.DataFrame, race_time_start: str) -> pd.DataFrame:
     df["LAP_END_UTC"]=start+elapsed
     return df
 
+
+def convert_lapnumber_to_int(df: pd.DataFrame)-> pd.DataFrame:
+    """To convert elapsed seconds, lap end UTC and lap number into integer values so that pandas does not read them as a text"""
+    df = df.copy()
+    df["LAP_NUMBER"]= df["LAP_NUMBER"].astype("int64")
+    return df
+
+
 def run(cfg: dict) -> None:
     """Read interim laps, tidy columns, keep GT3 classes and add lap times in seconds, save as laps_clean parquet."""
     in_path = cfg["paths"]["interim"] / cfg["files"]["laps"]
@@ -56,9 +64,10 @@ def run(cfg: dict) -> None:
     converted_laps = convert_laptimes_to_secs(gt3_laps)
     elapsed_laps = convert_elapsed_to_secs(converted_laps)
     utc_laps = convert_lap_end_utc(elapsed_laps, cfg["race_start_utc"])    
+    lap_number_int = convert_lapnumber_to_int(utc_laps)
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
-    utc_laps.to_parquet(out_path, index=False)
-    print(f"Saved {utc_laps.shape[0]} rows to {out_path}")
+    lap_number_int.to_parquet(out_path, index=False)
+    print(f"Saved {lap_number_int.shape[0]} rows to {out_path}")
 
 
 # Quick check: only when this file is run directly
