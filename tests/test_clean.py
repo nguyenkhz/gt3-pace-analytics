@@ -2,6 +2,7 @@ import pandas as pd
 import pytest
 
 from gt3pace.clean import (
+    add_stint_number,
     convert_elapsed_to_secs,
     convert_lap_end_utc,
     convert_lapnumber_to_int,
@@ -300,6 +301,75 @@ def test_flags_does_not_modify_input(lap_causes):
     ]
 
 
+@pytest.fixture
+def stint_laps():
+    """Already-flagged laps, so add_stint_number is tested on its own.
+    "023" and "23" are different cars (text car numbers); "23" has
+    back-to-back out-laps; "28" never stops (like the real car 28).
+    No car has an out-lap on lap 1: that case is left open on purpose."""
+    return pd.DataFrame(
+        {
+            "NUMBER": ["023"] * 5 + ["23"] * 5 + ["28"] * 3,
+            "LAP_NUMBER": [1, 2, 3, 4, 5] * 2 + [1, 2, 3],
+            "IS_OUT_LAP": [
+                False, False, True, False, False,  # 023: one stop on lap 3
+                False, True, True, False, True,    # 23: laps 2 and 3 back to back
+                False, False, False,               # 28: no stops
+            ],
+        }
+    )
+
+
+# stints in lap order for each car of the stint_laps fixture
+EXPECTED_STINTS = {
+    "023": [1, 1, 2, 2, 2],
+    "23": [1, 2, 3, 3, 4],
+    "28": [1, 1, 1],
+}
+
+
+def stints_by_car(df: pd.DataFrame) -> dict:
+    """STINT values in lap order for each car, so checks don't depend on row order."""
+    ordered = df.sort_values(["NUMBER", "LAP_NUMBER"])
+    return ordered.groupby("NUMBER")["STINT"].apply(list).to_dict()
+
+
+def test_stint_goes_up_at_each_out_lap(stint_laps):
+    df = add_stint_number(stint_laps)
+    assert stints_by_car(df)["023"] == EXPECTED_STINTS["023"]
+
+
+def test_stint_each_car_starts_at_1(stint_laps):
+    df = add_stint_number(stint_laps)
+    first = df.sort_values("LAP_NUMBER").groupby("NUMBER")["STINT"].first()
+    assert (first == 1).all()
+
+
+def test_stint_no_stops_stays_at_1(stint_laps):
+    df = add_stint_number(stint_laps)
+    assert stints_by_car(df)["28"] == [1, 1, 1]
+
+
+def test_stint_back_to_back_out_laps(stint_laps):
+    # each out-lap starts a new stint, even if the stint before lasted 1 lap
+    df = add_stint_number(stint_laps)
+    assert stints_by_car(df)["23"] == EXPECTED_STINTS["23"]
+
+
+def test_stint_scrambled_input_order(stint_laps):
+    # rows shuffled (fixed seed so the test always sees the same order)
+    scrambled = stint_laps.sample(frac=1, random_state=0)
+    assert scrambled["LAP_NUMBER"].tolist() != stint_laps["LAP_NUMBER"].tolist()
+    df = add_stint_number(scrambled)
+    assert stints_by_car(df) == EXPECTED_STINTS
+
+
+def test_stint_does_not_modify_input(stint_laps):
+    before = stint_laps.copy()
+    add_stint_number(stint_laps)
+    pd.testing.assert_frame_equal(stint_laps, before)  # same columns, rows, order
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -317,7 +387,7 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
         "NUMBER", "LAP_NUMBER", "LAP_TIME", "CROSSING_FINISH_LINE_IN_PIT",
         "ELAPSED", "PIT_TIME", "CLASS", "FLAG_AT_FL",
         "LAP_TIME_SEC", "ELAPSED_SEC", "LAP_END_UTC",
-        "IS_FCY", "IS_IN_LAP", "IS_OUT_LAP",
+        "IS_FCY", "IS_IN_LAP", "IS_OUT_LAP", "STINT",
     ]
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()

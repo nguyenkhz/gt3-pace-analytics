@@ -54,12 +54,21 @@ def convert_lapnumber_to_int(df: pd.DataFrame)-> pd.DataFrame:
     df["LAP_NUMBER"]= df["LAP_NUMBER"].astype("int64")
     return df
 
+
 def flag_lap_causes(df: pd.DataFrame) -> pd.DataFrame: 
     """Add IS_FCY, IS_IN_LAP and IS_OUT_LAP flags: laps affected by a full-course yellow or a pit stop, from the timing columns."""
     df = df.copy()
     df["IS_FCY"] = df["FLAG_AT_FL"]=="FCY"
     df["IS_IN_LAP"] = df["CROSSING_FINISH_LINE_IN_PIT"] == "B"
     df["IS_OUT_LAP"] = df["PIT_TIME"].notna()
+    return df
+    
+
+def add_stint_number(df: pd.DataFrame)-> pd.DataFrame:
+    """Add a STINT column: each car's stint number, starting at 1 and going up by 1 at every out-lap."""
+    df=df.copy()
+    df = df.sort_values(["NUMBER","LAP_NUMBER"])
+    df["STINT"] = df.groupby("NUMBER")["IS_OUT_LAP"].cumsum() + 1
     return df
     
     
@@ -75,8 +84,10 @@ def run(cfg: dict) -> None:
     lap_number_int = convert_lapnumber_to_int(utc_laps)
     flagged_laps = flag_lap_causes(lap_number_int)
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
-    flagged_laps.to_parquet(out_path, index=False)
-    print(f"Saved {flagged_laps.shape[0]} rows to {out_path}")
+    stint_laps = add_stint_number(flagged_laps)
+    stint_laps.to_parquet(out_path, index=False)
+    print(f"Saved {stint_laps.shape[0]} rows to {out_path}")
+
 
 # Quick check: only when this file is run directly
 if __name__ == "__main__":
