@@ -49,14 +49,22 @@ def convert_lap_end_utc(df: pd.DataFrame, race_time_start: str) -> pd.DataFrame:
 
 
 def convert_lapnumber_to_int(df: pd.DataFrame)-> pd.DataFrame:
-    """To convert elapsed seconds, lap end UTC and lap number into integer values so that pandas does not read them as a text"""
+    """Convert LAP_NUMBER from text to int64 so laps sort in true order (1, 2, 9, 10, not 1, 10, 2, 9)."""
     df = df.copy()
     df["LAP_NUMBER"]= df["LAP_NUMBER"].astype("int64")
     return df
 
-
+def flag_lap_causes(df: pd.DataFrame) -> pd.DataFrame: 
+    """Add IS_FCY, IS_IN_LAP and IS_OUT_LAP flags: laps affected by a full-course yellow or a pit stop, from the timing columns."""
+    df = df.copy()
+    df["IS_FCY"] = df["FLAG_AT_FL"]=="FCY"
+    df["IS_IN_LAP"] = df["CROSSING_FINISH_LINE_IN_PIT"] == "B"
+    df["IS_OUT_LAP"] = df["PIT_TIME"].notna()
+    return df
+    
+    
 def run(cfg: dict) -> None:
-    """Read interim laps, tidy columns, keep GT3 classes and add lap times in seconds, save as laps_clean parquet."""
+    """Read interim laps, tidy, keep GT3 classes, add lap/elapsed seconds, lap end UTC, int lap numbers and cause flags, save as laps_clean parquet."""
     in_path = cfg["paths"]["interim"] / cfg["files"]["laps"]
     laps = pd.read_parquet(in_path)
     tidy_laps = tidy_columns(laps)
@@ -65,10 +73,10 @@ def run(cfg: dict) -> None:
     elapsed_laps = convert_elapsed_to_secs(converted_laps)
     utc_laps = convert_lap_end_utc(elapsed_laps, cfg["race_start_utc"])    
     lap_number_int = convert_lapnumber_to_int(utc_laps)
+    flagged_laps = flag_lap_causes(lap_number_int)
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
-    lap_number_int.to_parquet(out_path, index=False)
-    print(f"Saved {lap_number_int.shape[0]} rows to {out_path}")
-
+    flagged_laps.to_parquet(out_path, index=False)
+    print(f"Saved {flagged_laps.shape[0]} rows to {out_path}")
 
 # Quick check: only when this file is run directly
 if __name__ == "__main__":

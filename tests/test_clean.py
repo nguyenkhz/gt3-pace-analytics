@@ -7,6 +7,7 @@ from gt3pace.clean import (
     convert_lapnumber_to_int,
     convert_laptimes_to_secs,
     filter_classes,
+    flag_lap_causes,
     run,
     tidy_columns,
 )
@@ -19,16 +20,20 @@ def raw_laps():
     """Small fake interim laps table, shaped like ingest's raw copy:
     padded column names, trailing empty 'Unnamed' column, all values text.
     CLASS is padded here so run must tidy names before filtering on it;
-    the GTP row is the one the class filter should drop."""
+    the GTP row is the one the class filter should drop.
+    Padding follows the real header: CROSSING_... padded, FLAG_AT_FL not.
+    Row 023 is an in-lap under yellow; row 23 is a green out-lap."""
     return pd.DataFrame(
         {
             "NUMBER": ["023", "23", "7"],
             " LAP_NUMBER": ["1", "1", "1"],
             " LAP_TIME": ["2:55.481", "1:47.123", "1:35.000"],
+            " CROSSING_FINISH_LINE_IN_PIT": ["B", None, None],
             " ELAPSED": ["2:55.481", "10:31:38.037", "24:03:04.694"],
             "PIT_TIME": [None, "0:45.000", None],
             " CLASS": ["GTD", "GTDPRO", "GTP"],
-            "Unnamed: 6": [None, None, None],
+            "FLAG_AT_FL": ["FCY", "GF", "GF"],
+            "Unnamed: 8": [None, None, None],
         }
     )
 
@@ -46,7 +51,8 @@ def test_tidy_drops_unnamed_column(raw_laps):
     df = tidy_columns(raw_laps)
     assert not any(c.startswith("Unnamed") for c in df.columns)
     assert list(df.columns) == [
-        "NUMBER", "LAP_NUMBER", "LAP_TIME", "ELAPSED", "PIT_TIME", "CLASS"
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "CROSSING_FINISH_LINE_IN_PIT",
+        "ELAPSED", "PIT_TIME", "CLASS", "FLAG_AT_FL",
     ]
 
 
@@ -253,6 +259,47 @@ def test_lapnumber_does_not_modify_input(lap_numbers):
     assert lap_numbers["LAP_NUMBER"].dtype == dtype_before
 
 
+@pytest.fixture
+def lap_causes():
+    """Already-tidy table, so flag_lap_causes is tested on its own.
+    Rows: normal, yellow, in-lap, out-lap, in-lap that is also an out-lap
+    (pitted two laps running), finish. Missing values are None, as in raw."""
+    return pd.DataFrame(
+        {
+            "FLAG_AT_FL": ["GF", "FCY", "GF", "GF", "GF", "FF"],
+            "CROSSING_FINISH_LINE_IN_PIT": [None, None, "B", None, "B", None],
+            "PIT_TIME": [None, None, None, "0:01:34.013", "0:01:35.398", None],
+        }
+    )
+
+
+def test_flags_true_on_right_laps(lap_causes):
+    df = flag_lap_causes(lap_causes)
+    assert df["IS_FCY"].tolist() == [False, True, False, False, False, False]
+    assert df["IS_IN_LAP"].tolist() == [False, False, True, False, True, False]
+    assert df["IS_OUT_LAP"].tolist() == [False, False, False, True, True, False]
+
+
+def test_flags_are_bool(lap_causes):
+    df = flag_lap_causes(lap_causes)
+    for col in ["IS_FCY", "IS_IN_LAP", "IS_OUT_LAP"]:
+        assert df[col].dtype == "bool", col
+
+
+def test_flags_in_and_out_same_lap(lap_causes):
+    # 20 real laps end in the pits right after a stop: both flags, not either/or
+    df = flag_lap_causes(lap_causes)
+    both = df.iloc[4]
+    assert both["IS_IN_LAP"] and both["IS_OUT_LAP"]
+
+
+def test_flags_does_not_modify_input(lap_causes):
+    flag_lap_causes(lap_causes)
+    assert list(lap_causes.columns) == [
+        "FLAG_AT_FL", "CROSSING_FINISH_LINE_IN_PIT", "PIT_TIME"
+    ]
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -267,14 +314,22 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
 
     out = pd.read_parquet(interim / "laps_clean.parquet")
     assert list(out.columns) == [
-        "NUMBER", "LAP_NUMBER", "LAP_TIME", "ELAPSED", "PIT_TIME", "CLASS",
+        "NUMBER", "LAP_NUMBER", "LAP_TIME", "CROSSING_FINISH_LINE_IN_PIT",
+        "ELAPSED", "PIT_TIME", "CLASS", "FLAG_AT_FL",
         "LAP_TIME_SEC", "ELAPSED_SEC", "LAP_END_UTC",
+        "IS_FCY", "IS_IN_LAP", "IS_OUT_LAP",
     ]
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()
     assert out["NUMBER"].tolist() == ["023", "23"]  # text survives parquet
     assert out["LAP_NUMBER"].dtype == "int64"  # integer survives parquet
     assert out["LAP_NUMBER"].tolist() == [1, 1]
+    # 023: in-lap under yellow; 23: green out-lap
+    assert out["IS_FCY"].tolist() == [True, False]
+    assert out["IS_IN_LAP"].tolist() == [True, False]
+    assert out["IS_OUT_LAP"].tolist() == [False, True]
+    for col in ["IS_FCY", "IS_IN_LAP", "IS_OUT_LAP"]:
+        assert out[col].dtype == "bool", col  # bool survives parquet
     # approx: decimals in binary may differ in the last digits
     assert out["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123])
     # one M:SS and one H:MM:SS value survive the class filter
