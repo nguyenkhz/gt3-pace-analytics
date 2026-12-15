@@ -1,6 +1,7 @@
 import pandas as pd
 import pytest
 
+from gt3pace import clean  # module import: flag_restart_laps is looked up at call time
 from gt3pace.clean import (
     add_stint_number,
     convert_elapsed_to_secs,
@@ -370,6 +371,77 @@ def test_stint_does_not_modify_input(stint_laps):
     pd.testing.assert_frame_equal(stint_laps, before)  # same columns, rows, order
 
 
+@pytest.fixture
+def restart_laps():
+    """Already-flagged laps, so flag_restart_laps is tested on its own.
+    "023": two yellow periods with one green lap between them.
+    "7": ends under yellow, so no restart after it.
+    "23": its lap 1 comes right after "7"'s last (yellow) row: a car's
+    first lap must not see the previous car's laps."""
+    return pd.DataFrame(
+        {
+            "NUMBER": ["023"] * 6 + ["7"] * 3 + ["23"] * 3,
+            "LAP_NUMBER": [1, 2, 3, 4, 5, 6] + [1, 2, 3] + [1, 2, 3],
+            "IS_FCY": [
+                False, True, True, False, True, False,  # 023: restarts on laps 4 and 6
+                False, False, True,                     # 7: ends under yellow
+                False, True, False,                     # 23: restart on lap 3
+            ],
+        }
+    )
+
+
+# restart flags in lap order for each car of the restart_laps fixture
+EXPECTED_RESTARTS = {
+    "023": [False, False, False, True, False, True],
+    "7": [False, False, False],
+    "23": [False, False, True],
+}
+
+
+def restarts_by_car(df: pd.DataFrame) -> dict:
+    """IS_RESTART values in lap order for each car, so checks don't depend on row order."""
+    ordered = df.sort_values(["NUMBER", "LAP_NUMBER"])
+    return ordered.groupby("NUMBER")["IS_RESTART"].apply(list).to_dict()
+
+
+def test_restart_on_first_green_lap_after_fcy(restart_laps):
+    df = clean.flag_restart_laps(restart_laps)
+    assert restarts_by_car(df)["023"] == EXPECTED_RESTARTS["023"]
+
+
+def test_restart_never_on_first_lap(restart_laps):
+    df = clean.flag_restart_laps(restart_laps)
+    first = df.sort_values("LAP_NUMBER").groupby("NUMBER")["IS_RESTART"].first()
+    assert not first.any()
+
+
+def test_restart_cars_do_not_leak(restart_laps):
+    # "7" ends under yellow and the next row is "23" lap 1 (green)
+    df = clean.flag_restart_laps(restart_laps)
+    assert restarts_by_car(df) == EXPECTED_RESTARTS
+
+
+def test_restart_scrambled_input_order(restart_laps):
+    # rows shuffled (fixed seed so the test always sees the same order)
+    scrambled = restart_laps.sample(frac=1, random_state=0)
+    assert scrambled["LAP_NUMBER"].tolist() != restart_laps["LAP_NUMBER"].tolist()
+    df = clean.flag_restart_laps(scrambled)
+    assert restarts_by_car(df) == EXPECTED_RESTARTS
+
+
+def test_restart_is_bool(restart_laps):
+    # the shift leaves each car's first lap empty; it must be filled, not NaN
+    df = clean.flag_restart_laps(restart_laps)
+    assert df["IS_RESTART"].dtype == "bool"
+
+
+def test_restart_does_not_modify_input(restart_laps):
+    before = restart_laps.copy()
+    clean.flag_restart_laps(restart_laps)
+    pd.testing.assert_frame_equal(restart_laps, before)  # same columns, rows, order
+
+
 def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
@@ -387,7 +459,7 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
         "NUMBER", "LAP_NUMBER", "LAP_TIME", "CROSSING_FINISH_LINE_IN_PIT",
         "ELAPSED", "PIT_TIME", "CLASS", "FLAG_AT_FL",
         "LAP_TIME_SEC", "ELAPSED_SEC", "LAP_END_UTC",
-        "IS_FCY", "IS_IN_LAP", "IS_OUT_LAP", "STINT",
+        "IS_FCY", "IS_IN_LAP", "IS_OUT_LAP", "STINT", "IS_RESTART",
     ]
     assert out["CLASS"].tolist() == ["GTD", "GTDPRO"]  # GTP row dropped
     assert "GTP" not in out["CLASS"].tolist()
@@ -398,7 +470,7 @@ def test_run_writes_laps_clean(raw_laps, tmp_path, capsys):
     assert out["IS_FCY"].tolist() == [True, False]
     assert out["IS_IN_LAP"].tolist() == [True, False]
     assert out["IS_OUT_LAP"].tolist() == [False, True]
-    for col in ["IS_FCY", "IS_IN_LAP", "IS_OUT_LAP"]:
+    for col in ["IS_FCY", "IS_IN_LAP", "IS_OUT_LAP", "IS_RESTART"]:
         assert out[col].dtype == "bool", col  # bool survives parquet
     # approx: decimals in binary may differ in the last digits
     assert out["LAP_TIME_SEC"].tolist() == pytest.approx([175.481, 107.123])

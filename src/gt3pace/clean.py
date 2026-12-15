@@ -72,8 +72,17 @@ def add_stint_number(df: pd.DataFrame)-> pd.DataFrame:
     return df
     
     
+def flag_restart_laps(df: pd.DataFrame) -> pd.DataFrame:
+    """Add IS_RESTART: True on the first lap after a car's FCY laps end (flag reads green at the line, but the lap was behind the safety car, ~56 s slow)."""
+    df = df.copy()
+    df = df.sort_values(["NUMBER", "LAP_NUMBER"])
+    prev_fcy = df.groupby("NUMBER")["IS_FCY"].shift(1, fill_value=False)
+    df["IS_RESTART"] = prev_fcy & ~df["IS_FCY"]
+    return df
+
+
 def run(cfg: dict) -> None:
-    """Read interim laps, tidy, keep GT3 classes, add lap/elapsed seconds, lap end UTC, int lap numbers and cause flags, save as laps_clean parquet."""
+    """Read interim laps, tidy, keep GT3 classes, add lap/elapsed seconds, lap end UTC, int lap numbers, cause flags, stint numbers and restart flags, save as laps_clean parquet."""
     in_path = cfg["paths"]["interim"] / cfg["files"]["laps"]
     laps = pd.read_parquet(in_path)
     tidy_laps = tidy_columns(laps)
@@ -85,8 +94,9 @@ def run(cfg: dict) -> None:
     flagged_laps = flag_lap_causes(lap_number_int)
     out_path = cfg["paths"]["interim"] / cfg["files"]["laps_clean"]
     stint_laps = add_stint_number(flagged_laps)
-    stint_laps.to_parquet(out_path, index=False)
-    print(f"Saved {stint_laps.shape[0]} rows to {out_path}")
+    restart_laps = flag_restart_laps(stint_laps)
+    restart_laps.to_parquet(out_path, index=False)
+    print(f"Saved {restart_laps.shape[0]} rows to {out_path}")
 
 
 # Quick check: only when this file is run directly
