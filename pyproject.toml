@@ -6,9 +6,11 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "duckdb",
+    "linearmodels>=7.1",
     "pandas",
     "pyarrow",
     "pyyaml",
+    "statsmodels>=0.15.0",
 ]
 
 [project.scripts]
