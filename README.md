@@ -16,14 +16,14 @@ An econometrics project estimating the drivers of GT3 lap time using only public
 - Clean lap-level panel from official IMSA timing CSVs
 - Baseline: per-stint linear degradation slope (the industry-standard approach)
 - Event study around pit stops: non-parametric degradation curve
-- Log lap time fixed-effects model, each factor estimated with standard errors clustered by car
+- Fixed-effects model on lap time in seconds (log lap time as a robustness check and for cross-track comparison in v2), each factor estimated with standard errors clustered by car
 - Findings report, Power BI dashboard and Streamlit app
 
 ## Status
 - [x] Repo setup
-- [ ] Ingest Daytona 2026 timing data
-- [ ] Stint and pit stop reconstruction
-- [ ] Feature engineering (tyre age, fuel proxy, traffic, weather)
+- [ ] Ingest Daytona 2026 timing data (Time Cards and Weather done; Results file to do)
+- [x] Stint and pit stop reconstruction
+- [ ] Feature engineering (tyre age, fuel proxy, traffic, weather) (in progress: clean-lap flag and laps into stint done)
 - [ ] Baseline degradation model
 - [ ] Event study and fixed-effects model
 - [ ] Findings report
