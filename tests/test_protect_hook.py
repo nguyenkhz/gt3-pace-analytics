@@ -37,12 +37,14 @@ CASES = [
     ("write_bi", "Write", {"file_path": p("bi", "model.pbip")}, BLOCK),
     ("edit_settings", "Edit", {"file_path": p(".claude", "settings.json")}, BLOCK),
     ("edit_hook_itself", "Edit", {"file_path": p(".claude", "hooks", "protect_owned_paths.py")}, BLOCK),
+    ("edit_claude_md", "Edit", {"file_path": p("CLAUDE.md")}, BLOCK),
+    # Owner-only code: ingest, clean and SQL (CLAUDE.md, Rules + Who writes what)
+    ("edit_ingest_py", "Edit", {"file_path": p("src", "gt3pace", "ingest.py")}, BLOCK),
+    ("edit_clean_py", "Edit", {"file_path": p("src", "gt3pace", "clean.py")}, BLOCK),
+    ("write_sql", "Write", {"file_path": p("sql", "q.sql")}, BLOCK),
     # Free to write
     ("write_tests", "Write", {"file_path": p("tests", "test_new.py")}, ALLOW),
     ("write_outside_project", "Write", {"file_path": str(ROOT.parent / "other.txt")}, ALLOW),
-    # Intentionally unprotected: repeats/spec'd code allowed (CLAUDE.md, Who writes what)
-    ("edit_clean_py", "Edit", {"file_path": p("src", "gt3pace", "clean.py")}, ALLOW),
-    ("write_sql", "Write", {"file_path": p("sql", "q.sql")}, ALLOW),
     # Shell commands
     ("powershell_set_content_raw", "PowerShell", {"command": r"Set-Content data\raw\x.csv 'y'"}, BLOCK),
     ("bash_redirect_raw", "Bash", {"command": "echo y > data/raw/x.csv"}, BLOCK),

@@ -3,6 +3,10 @@
     "deny": [
       "Edit(/data/raw/**)",
       "Edit(/bi/**)",
+      "Edit(/src/gt3pace/ingest.py)",
+      "Edit(/src/gt3pace/clean.py)",
+      "Edit(/sql/**)",
+      "Edit(/CLAUDE.md)",
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/settings.local.json)",
       "Edit(/.claude/hooks/**)"

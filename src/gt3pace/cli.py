@@ -3,7 +3,7 @@
 import argparse
 from collections.abc import Callable
 
-from gt3pace import clean, ingest
+from gt3pace import clean, features, ingest
 from gt3pace.config import load_config
 
 # Pipeline stages, in the order `gt3pace all` runs them.
@@ -14,8 +14,8 @@ STAGES: list[str] = ["ingest","clean","features","models","report"]
 RUNNERS: dict[str, Callable[[dict], None]] = {
     "ingest": ingest.run,
     "clean": clean.run,
+    "features": features.run,
 }
-
 
 def run_stage(name: str, cfg: dict) -> None:
     """Run one stage, or report that it has no runner yet."""

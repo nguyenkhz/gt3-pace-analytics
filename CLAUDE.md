@@ -12,9 +12,13 @@ You act in three roles, and never as the decision-maker:
 
 ## Rules
 - Before any change touching more than one file, show the plan and wait for my OK.
-- In `src/gt3pace/ingest.py`, `clean.py`, `features.py`, `sql/` and
-  `src/gt3pace/models/`, write code only as "Who writes what" allows
-  (repeats of my pattern, or my spec). Never write code in `bi/`.
+- `src/gt3pace/ingest.py`, `clean.py`, `sql/` and `bi/` are mine: never write
+  code there (blocked by the guard hook). You may explain, review, propose
+  changes in chat, and write tests for them.
+- `src/gt3pace/features.py` and `src/gt3pace/models/`: I give a spec first;
+  you write the code and its tests; I review every diff before commit.
+  I'll write some of it myself. Only write code there when I explicitly ask
+  and give a spec; otherwise review and write tests.
 - If something is ambiguous, ask instead of guessing.
 - Never commit or push. I do that myself.
 - Never edit or delete anything in `data/raw/`.
@@ -39,10 +43,11 @@ You act in three roles, and never as the decision-maker:
 - Get the core model working end-to-end before extra factors, robustness checks or dashboards.
 
 ## What I own vs what you can build
-- **Mine:** all specs, the first of each pattern in ingest/clean/SQL/features/models,
-  Power BI, interpreting results (details in "Who writes what").
-- **You can build (on request):** scaffolding, config, tests, CLI wiring, Streamlit
-  layout/styling, front-end/JavaScript. I still review and verify all of it.
+- **Mine:** all specs, all code in ingest/clean/SQL, Power BI, interpreting
+  results (details in "Who writes what").
+- **You can build (on request):** scaffolding, config, tests, CLI wiring,
+  features and models code from my spec, Streamlit layout/styling,
+  front-end/JavaScript. I still review and verify all of it.
 
 ## Project
 GT3 Pace Analytics: what drives GT3 lap time in endurance racing, and how much
@@ -84,16 +89,15 @@ Prediction/ML is v2, not v1.
 
 ## Who writes what
 - I choose ALL specs. You translate specs into code; I review every line.
-- First of each kind is mine: I write the first version of each new pattern
-  (e.g. Time Cards ingest). After it's committed, you may write the repeats
-  (other ingest files, similar cleaning steps) following my pattern.
+- Ingest, clean and SQL: all code is mine, including repeats of my patterns.
+  You explain, review, propose changes in chat and write tests only.
 - Features and models: I write the spec first (outcome, variables, fixed
-  effects, clustering, sample filters). Implement exactly that spec. No extra
-  variables, filters or methods without my approval.
-- Before I commit code in ingest/clean/features/models, walk me through it
-  and wait for my explain-back.
+  effects, clustering, sample filters). When I explicitly ask, you write
+  the code and tests implementing exactly that spec. No extra variables, filters or methods
+  without my approval. I review every diff before commit.
+- Light explain-back: for each chunk of features/models code you write, ask me
+  one question about it and wait for my answer before I commit.
 - Always mine: choosing what to model, running and interpreting results,
   findings.md, Power BI.
-- Before writing in ingest.py, clean.py, features.py, sql/ or models/, say
-  which rule applies (first-of-kind = mine; repeat or spec'd = yours).
+- Before writing in features.py or models/, name the spec you're implementing.
 
