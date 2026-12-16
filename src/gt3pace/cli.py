@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from gt3pace import clean, features, ingest
 from gt3pace.config import load_config
+from gt3pace.models.stage import run as models_run
 
 # Pipeline stages, in the order `gt3pace all` runs them.
 STAGES: list[str] = ["ingest","clean","features","models","report"]
@@ -15,6 +16,7 @@ RUNNERS: dict[str, Callable[[dict], None]] = {
     "ingest": ingest.run,
     "clean": clean.run,
     "features": features.run,
+    "models": models_run,
 }
 
 def run_stage(name: str, cfg: dict) -> None:

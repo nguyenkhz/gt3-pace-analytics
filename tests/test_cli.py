@@ -1,6 +1,7 @@
 import pytest
 
 from gt3pace import cli
+from gt3pace.models.stage import run as models_run
 
 
 def test_stages_defined():
@@ -40,4 +41,12 @@ def test_registered_runner_gets_config(monkeypatch):
     first = cli.STAGES[0]
     monkeypatch.setitem(cli.RUNNERS, first, lambda cfg: calls.append(cfg["event"]))
     cli.main([first])
+    assert calls == ["daytona-2026"]
+
+
+def test_models_runner_registered_and_gets_config(monkeypatch):
+    assert cli.RUNNERS["models"] is models_run  # wired to the real stage function
+    calls = []
+    monkeypatch.setitem(cli.RUNNERS, "models", lambda cfg: calls.append(cfg["event"]))
+    cli.main(["models"])
     assert calls == ["daytona-2026"]
