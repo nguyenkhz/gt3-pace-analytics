@@ -375,17 +375,18 @@ def test_stint_does_not_modify_input(stint_laps):
 def restart_laps():
     """Already-flagged laps, so flag_restart_laps is tested on its own.
     "023": two yellow periods with one green lap between them.
-    "7": ends under yellow, so no restart after it.
-    "23": its lap 1 comes right after "7"'s last (yellow) row: a car's
-    first lap must not see the previous car's laps."""
+    "23": ends under yellow. Car numbers sort as text ("023", "23", "7"),
+    so "7"'s lap 1 (green) comes right after "23"'s last (yellow) row:
+    without groupby, "7" lap 1 would wrongly be flagged a restart.
+    "7": ends under yellow too, and is the last car."""
     return pd.DataFrame(
         {
-            "NUMBER": ["023"] * 6 + ["7"] * 3 + ["23"] * 3,
-            "LAP_NUMBER": [1, 2, 3, 4, 5, 6] + [1, 2, 3] + [1, 2, 3],
+            "NUMBER": ["023"] * 6 + ["7"] * 3 + ["23"] * 4,
+            "LAP_NUMBER": [1, 2, 3, 4, 5, 6] + [1, 2, 3] + [1, 2, 3, 4],
             "IS_FCY": [
                 False, True, True, False, True, False,  # 023: restarts on laps 4 and 6
                 False, False, True,                     # 7: ends under yellow
-                False, True, False,                     # 23: restart on lap 3
+                False, True, False, True,               # 23: restart on lap 3, ends under yellow
             ],
         }
     )
@@ -395,7 +396,7 @@ def restart_laps():
 EXPECTED_RESTARTS = {
     "023": [False, False, False, True, False, True],
     "7": [False, False, False],
-    "23": [False, False, True],
+    "23": [False, False, True, False],
 }
 
 
@@ -417,7 +418,7 @@ def test_restart_never_on_first_lap(restart_laps):
 
 
 def test_restart_cars_do_not_leak(restart_laps):
-    # "7" ends under yellow and the next row is "23" lap 1 (green)
+    # "23" ends under yellow and, after sorting, the next row is "7" lap 1 (green)
     df = clean.flag_restart_laps(restart_laps)
     assert restarts_by_car(df) == EXPECTED_RESTARTS
 

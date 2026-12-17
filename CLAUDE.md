@@ -53,7 +53,7 @@ You act in three roles, and never as the decision-maker:
 GT3 Pace Analytics: what drives GT3 lap time in endurance racing, and how much
 each factor matters, using only public timing data. v1 = 2026 Rolex 24 at Daytona
 (IMSA classes GTD + GTDPRO), clean lap panel, then inference (per-stint baseline,
-event study, log lap time fixed effects, clustered SEs by car).
+event study, fixed effects on lap time in seconds (levels; log lap time only as a robustness check), clustered SEs by car).
 Prediction/ML is v2, not v1.
 
 ## Environment
