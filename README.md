@@ -12,6 +12,10 @@ An econometrics project estimating the drivers of GT3 lap time using only public
 - Car model relative tyre wear after Balance of Performance
 - Pit stop strategy and caution periods
 
+## v1 research questions
+- **Q1 (first):** which explains more of the variation in lap time, tyre age or track temperature? Clean laps, car fixed effects, compared by how much the overall R² drops when each factor is removed.
+- **Q2 (later):** which drives lap time more (effect size)?
+
 ## Approach (v1)
 - Clean lap-level panel from official IMSA timing CSVs
 - Baseline: per-stint linear degradation slope (the industry-standard approach)
@@ -23,7 +27,8 @@ An econometrics project estimating the drivers of GT3 lap time using only public
 - [x] Repo setup
 - [ ] Ingest Daytona 2026 timing data (Time Cards and Weather done; Results file to do)
 - [x] Stint and pit stop reconstruction
-- [ ] Feature engineering (tyre age, fuel proxy, traffic, weather) (in progress: clean-lap flag and laps into stint done)
+- [ ] Feature engineering (tyre age, fuel proxy, traffic, weather) (in progress: clean-lap flag, laps into stint, green laps into stint and track temperature per lap done)
+- [ ] Models (stage wired into the pipeline; first model next)
 - [ ] Baseline degradation model
 - [ ] Event study and fixed-effects model
 - [ ] Findings report
@@ -37,13 +42,6 @@ An econometrics project estimating the drivers of GT3 lap time using only public
 ## Stack
 Python, DuckDB (SQL), pandas, statsmodels / linearmodels, Power BI, Streamlit, pytest, uv
 
-## How this project is built
-I lead the project: research question, identification strategy, model design,
-data cleaning logic, dashboards and interpretation of results are mine.
-[Claude Code](https://claude.com/claude-code) is used as an AI coding assistant
-for low-level work: project scaffolding, config, boilerplate, tests and code review.
-Every change is reviewed and committed by me.
-
 ## Running it
 The whole pipeline runs with one command:
     uv run gt3pace all
@@ -53,8 +51,12 @@ Raw timing data comes from IMSA's and WEC's official results sites and is not in
 
 ## How this project is built
 I lead the project: the research question, identification strategy, model
-specifications and interpretation of results are mine.
+specifications, data cleaning logic, dashboards and interpretation of results are mine.
 I use [Claude Code](https://claude.com/claude-code) for the routine work:
-scaffolding, boilerplate, tests, and turning my specifications into code.
-I review every line before it's committed.
+scaffolding, config, boilerplate, tests, code review, and turning my specifications into code.
+I review every change before it's committed.
+
+To keep owning the code, I also keep a local revision app next to this repo
+(`gt3-revision`, not part of this repo): spaced-repetition flashcards on this
+pipeline and the econometrics behind it, checked against this code.
 

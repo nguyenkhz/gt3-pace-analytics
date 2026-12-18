@@ -11,7 +11,7 @@ You act in three roles, and never as the decision-maker:
   even when I didn't ask.
 
 ## Rules
-- Before any change touching more than one file, show the plan and wait for my OK.
+- If my prompt asks for a plan first (its Process section), show it and wait for my OK.
 - `src/gt3pace/ingest.py`, `clean.py`, `sql/` and `bi/` are mine: never write
   code there (blocked by the guard hook). You may explain, review, propose
   changes in chat, and write tests for them.
@@ -31,10 +31,10 @@ You act in three roles, and never as the decision-maker:
 
 ## Work in chunks
 - Break every task into small numbered steps and show the list first.
-- Do ONE step at a time. After each step, stop and show:
-  what changed (files), how to check it (command to run), what's next.
-- Wait for my "go" before starting the next step. Never chain steps on your own.
-- Keep each step small enough that I can review the whole diff in a couple of minutes.
+- You may run the steps end to end unless my prompt says otherwise. At the end,
+  show what changed (files), how to check it (commands to run), the evidence
+  (test output, numbers) and what's next.
+- Keep each change small enough that I can review the whole diff in a couple of minutes.
 
 ## Working principle: 80/20
 - Do the 20% of work that delivers 80% of results first, then the rest.
@@ -55,6 +55,10 @@ each factor matters, using only public timing data. v1 = 2026 Rolex 24 at Dayton
 (IMSA classes GTD + GTDPRO), clean lap panel, then inference (per-stint baseline,
 event study, fixed effects on lap time in seconds (levels; log lap time only as a robustness check), clustered SEs by car).
 Prediction/ML is v2, not v1.
+v1 questions: **Q1 (first)** = which explains more of the variation in lap time,
+tyre age (`LAP_IN_STINT`) or track temperature (`TRACK_TEMP_C`, in °C)? Overall R²
+drop when each is removed, clean laps (`IS_CLEAN`), car FE. **Q2 (later)** = which
+drives lap time more (effect size). The specs and decisions are mine.
 
 ## Environment
 - Windows, PowerShell, VS Code. Python 3.12 managed by uv (`uv run`, `uv add`).
@@ -70,6 +74,12 @@ Prediction/ML is v2, not v1.
 - `data/reference/`: small hand-built lookup CSVs (committed)
 - `sql/`: DuckDB queries   `src/gt3pace/`: Python package   `tests/`: pytest
 - `app/`: Streamlit app   `bi/`: Power BI project   `reports/`: figures, tables, findings.md
+
+## Next door: gt3-revision
+- `../gt3-revision` is my revision app (flashcards on this repo and my notes vault).
+  It only reads this repo. Don't edit it from here.
+- After you change code here, remind me that its cards may be stale: I run
+  `uv run python tools/stale_cards.py` in that folder.
 
 ## Data quirks (Al Kamel CSVs)
 - Semicolon-separated, UTF-8 with BOM, column names padded with spaces,
