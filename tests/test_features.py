@@ -65,11 +65,20 @@ def test_run_writes_features(lap_flags, tmp_path, capsys):
     interim = tmp_path / "interim"
     interim.mkdir()
     processed = tmp_path / "processed"  # not created: run must make it
-    lap_flags.to_parquet(interim / "laps_clean.parquet", index=False)
+    # each car's 4 laps end at 1100, 1200, 1300, 1400 s (100 s laps)
+    laps = lap_flags.assign(
+        LAP_TIME_SEC=100.0,
+        LAP_END_UTC=pd.to_datetime([1100, 1200, 1300, 1400] * 4, unit="s", utc=True),
+    )
+    laps.to_parquet(interim / "laps_clean.parquet", index=False)
+    # one reading, 50 °F (10 °C), inside lap 1; later laps fall back to it
+    weather = pd.DataFrame({"TIME_UTC_SECONDS": ["1050"], "TRACK_TEMP": ["50"]})
+    weather.to_parquet(interim / "weather.parquet", index=False)
     cfg = {
         "paths": {"interim": interim, "processed": processed},
         "files": {
             "laps_clean": "laps_clean.parquet",
+            "weather_out": "weather.parquet",
             "features": "features.parquet",
         },
     }
@@ -79,9 +88,11 @@ def test_run_writes_features(lap_flags, tmp_path, capsys):
     assert out_path.is_file()
     out = pd.read_parquet(out_path)
     assert list(out.columns) == [
-        "NUMBER", "LAP_NUMBER", "STINT", *FLAGS,
-        "IS_CLEAN", "LAP_IN_STINT", "GREEN_LAP_IN_STINT",
+        "NUMBER", "LAP_NUMBER", "STINT", *FLAGS, "LAP_TIME_SEC", "LAP_END_UTC",
+        "IS_CLEAN", "LAP_IN_STINT", "GREEN_LAP_IN_STINT", "TRACK_TEMP_C",
     ]
+    assert out["TRACK_TEMP_C"].tolist() == pytest.approx([10.0] * N_COMBOS)
+    assert out["TRACK_TEMP_C"].dtype == "float64"
     assert out["IS_CLEAN"].tolist() == [True] + [False] * (N_COMBOS - 1)
     assert out["IS_CLEAN"].dtype == "bool"  # bool survives parquet
     assert out["LAP_IN_STINT"].tolist() == [1, 2, 1, 2] * 4
@@ -241,3 +252,101 @@ def test_green_lap_does_not_modify_input(green_stint_laps):
 def test_green_lap_is_int(green_stint_laps):
     df = features.add_green_lap_in_stint(green_stint_laps)
     assert df["GREEN_LAP_IN_STINT"].dtype == "int64"
+
+
+@pytest.fixture
+def temp_laps():
+    """Laps with end times and lap times, so add_track_temp_c is tested on its own.
+    Times are small Unix seconds; each lap's window is (end - lap time, end].
+    "023" laps: (1000, 1090], (1090, 1200], (1200, 1300], (1300, 1400].
+    "23" lap 1: (1040, 1250], overlapping 023's laps (readings are shared, not used up)."""
+    return pd.DataFrame(
+        {
+            "NUMBER": ["023"] * 4 + ["23"],
+            "LAP_NUMBER": [1, 2, 3, 4, 1],
+            "LAP_TIME_SEC": [90.0, 110.0, 100.0, 100.0, 210.0],
+            "LAP_END_UTC": pd.to_datetime([1090, 1200, 1300, 1400, 1250], unit="s", utc=True),
+        }
+    )
+
+
+@pytest.fixture
+def weather_readings():
+    """Track temperature readings as text in °F, like interim/weather.parquet.
+    68 °F = 20 °C, 86 °F = 30 °C, 104 °F = 40 °C, 50 °F = 10 °C, 95 °F = 35 °C.
+    1200 sits exactly on the line between 023's laps 2 and 3.
+    1500 comes after every lap: a lap must never use a later reading."""
+    return pd.DataFrame(
+        {
+            "TIME_UTC_SECONDS": ["1050", "1080", "1200", "1250", "1500"],
+            "TRACK_TEMP": ["68", "86", "104", "50", "95"],
+        }
+    )
+
+
+# TRACK_TEMP_C for each (car, lap) of the temp_laps fixture, worked out by hand in °C
+EXPECTED_TEMP_C = {
+    ("023", 1): 25.0,  # 1050 + 1080: mean of 68 and 86 = 77 °F
+    ("023", 2): 40.0,  # 1200 only (on its end line): 104 °F
+    ("023", 3): 10.0,  # 1250 only (1200 is on its start line, excluded): 50 °F
+    ("023", 4): 10.0,  # none: most recent before 1400 is 1250, 50 °F (not 1500)
+    ("23", 1): 25.0,   # 1050, 1080, 1200, 1250: mean of 68, 86, 104, 50 = 77 °F
+}
+
+
+def temp_by_lap(df: pd.DataFrame) -> dict:
+    """TRACK_TEMP_C keyed by (car, lap), so checks don't depend on row order."""
+    return dict(zip(zip(df["NUMBER"], df["LAP_NUMBER"]), df["TRACK_TEMP_C"]))
+
+
+def test_track_temp_two_readings_is_their_mean(temp_laps, weather_readings):
+    df = features.add_track_temp_c(temp_laps, weather_readings)
+    assert temp_by_lap(df)[("023", 1)] == pytest.approx(25.0)
+
+
+def test_track_temp_one_reading_is_that_reading(temp_laps, weather_readings):
+    df = features.add_track_temp_c(temp_laps, weather_readings)
+    assert temp_by_lap(df)[("023", 3)] == pytest.approx(10.0)
+
+
+def test_track_temp_no_reading_uses_most_recent_before_lap_end(temp_laps, weather_readings):
+    # 023 lap 4 has no reading inside; 1250 is the last before, 1500 is after
+    df = features.add_track_temp_c(temp_laps, weather_readings)
+    assert temp_by_lap(df)[("023", 4)] == pytest.approx(10.0)
+
+
+def test_track_temp_boundary_reading_counts_for_lap_that_ends_there(temp_laps, weather_readings):
+    # reading at 1200: in lap 2 (ends at 1200), not in lap 3 (starts at 1200)
+    # if lap 3 counted it too, lap 3 would be the mean of 104 and 50 °F = 25 °C
+    by_lap = temp_by_lap(features.add_track_temp_c(temp_laps, weather_readings))
+    assert by_lap[("023", 2)] == pytest.approx(40.0)
+    assert by_lap[("023", 3)] == pytest.approx(10.0)
+
+
+def test_track_temp_all_laps_converted_to_celsius(temp_laps, weather_readings):
+    # every case above, including the overlapping lap of car "23", in °C
+    df = features.add_track_temp_c(temp_laps, weather_readings)
+    assert temp_by_lap(df) == pytest.approx(EXPECTED_TEMP_C)
+
+
+def test_track_temp_scrambled_weather_order(temp_laps, weather_readings):
+    # readings shuffled (fixed seed so the test always sees the same order)
+    scrambled = weather_readings.sample(frac=1, random_state=0)
+    assert scrambled["TIME_UTC_SECONDS"].tolist() != weather_readings["TIME_UTC_SECONDS"].tolist()
+    df = features.add_track_temp_c(temp_laps, scrambled)
+    assert temp_by_lap(df) == pytest.approx(EXPECTED_TEMP_C)
+
+
+def test_track_temp_keeps_every_lap_in_order(temp_laps, weather_readings):
+    df = features.add_track_temp_c(temp_laps, weather_readings)
+    pd.testing.assert_frame_equal(df.drop(columns="TRACK_TEMP_C"), temp_laps)  # only a new column
+    assert df["TRACK_TEMP_C"].notna().all()
+    assert df["TRACK_TEMP_C"].dtype == "float64"
+
+
+def test_track_temp_does_not_modify_inputs(temp_laps, weather_readings):
+    laps_before = temp_laps.copy()
+    weather_before = weather_readings.copy()
+    features.add_track_temp_c(temp_laps, weather_readings)
+    pd.testing.assert_frame_equal(temp_laps, laps_before)  # no TRACK_TEMP_C leaked in
+    pd.testing.assert_frame_equal(weather_readings, weather_before)  # still text, same order
