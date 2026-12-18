@@ -105,8 +105,6 @@ drives lap time more (effect size). The specs and decisions are mine.
   effects, clustering, sample filters). When I explicitly ask, you write
   the code and tests implementing exactly that spec. No extra variables, filters or methods
   without my approval. I review every diff before commit.
-- Light explain-back: for each chunk of features/models code you write, ask me
-  one question about it and wait for my answer before I commit.
 - Always mine: choosing what to model, running and interpreting results,
   findings.md, Power BI.
 - Before writing in features.py or models/, name the spec you're implementing.
