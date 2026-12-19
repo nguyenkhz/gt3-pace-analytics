@@ -12,3 +12,4 @@ reports/**/*.csv
 *.pbix
 **/.pbi/cache.abf
 **/.pbi/localSettings.json
+.ipynb_checkpoints/
