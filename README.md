@@ -12,7 +12,7 @@ An econometrics project on public IMSA timing data for the 2026 Rolex 24 at Dayt
 - Clean lap-level panel from official IMSA timing CSVs (Time Cards and Weather)
 - Fixed-effects regressions on lap time in seconds, with car fixed effects and standard errors clustered by car (log lap time as a robustness check)
 - Event study around pit stops: a lap-by-lap tyre-age curve, to check the straight-line tyre-age term
-- Findings report, Power BI dashboard and Streamlit app
+- Findings report
 
 ## Status
 - [x] Repo setup
@@ -23,16 +23,14 @@ An econometrics project on public IMSA timing data for the 2026 Rolex 24 at Dayt
 - [ ] Q2 effect sizes
 - [ ] Event study
 - [ ] Findings report
-- [ ] Power BI dashboard
-- [ ] Streamlit app
 
 ## Later (v2+)
 - **More factors:** driver skill and FIA driver rating (Results file), traffic, car model tyre wear after Balance of Performance, pit strategy and caution periods, air temperature, day vs night, track evolution
-- **v2:** more IMSA rounds plus WEC (incl. Le Mans) / ELMS, out-of-sample testing across tracks, mixed models and LightGBM
+- **v2:** more IMSA rounds plus WEC (incl. Le Mans) / ELMS, out-of-sample testing across tracks, mixed models and LightGBM, with a Power BI dashboard and a Streamlit app for the ML results
 - **v3:** cross-series driver skill, latent tyre-change detection, race strategy simulation
 
 ## Stack
-Python, pandas, statsmodels / linearmodels, Jupyter, Power BI, Streamlit, pytest, uv
+Python, pandas, statsmodels / linearmodels, Jupyter, pytest, uv
 
 ## Running it
 The whole pipeline runs with one command:
@@ -45,7 +43,7 @@ Raw timing data comes from IMSA's official results site and is not included in t
 
 ## How this project is built
 I lead the project: the research question, identification strategy, model
-specifications, data cleaning logic, dashboards and interpretation of results are mine.
+specifications, data cleaning logic and interpretation of results are mine.
 I use [Claude Code](https://claude.com/claude-code) for the routine work:
 scaffolding, config, boilerplate, tests, code review, and turning my specifications into code.
 I review every change before it's committed.
