@@ -19,7 +19,7 @@ An econometrics project on public IMSA timing data for the 2026 Rolex 24 at Dayt
 - [x] Ingest Time Cards and Weather
 - [x] Clean lap panel: stints, pit stops and cause flags (yellow, in-lap, out-lap, restart)
 - [ ] Features (done: clean-lap flag, tyre age as laps and green laps into stint, track temperature per lap; to do: yellow-lap count)
-- [ ] Q1 fixed-effects models (in progress in `notebooks/v1_models.ipynb`: 4 models done; tests and write-up next)
+- [ ] Q1 fixed-effects models (in progress in `notebooks/v1.ipynb`: 4 models done; tests and write-up next)
 - [ ] Q2 effect sizes
 - [ ] Event study
 - [ ] Findings report
@@ -36,7 +36,7 @@ Python, pandas, statsmodels / linearmodels, Jupyter, pytest, uv
 The whole pipeline runs with one command:
     uv run gt3pace all
 
-The model analysis is in `notebooks/v1_models.ipynb` (open it in VS Code and select the `.venv` kernel).
+The model analysis is in `notebooks/v1.ipynb` (open it in VS Code and select the `.venv` kernel).
 
 ## Data
 Raw timing data comes from IMSA's official results site and is not included in this repo.

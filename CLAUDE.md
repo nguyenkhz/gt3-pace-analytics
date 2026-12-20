@@ -79,7 +79,7 @@ drives lap time more (effect size). The specs and decisions are mine.
 - `data/reference/`: small hand-built lookup CSVs (committed)
 - `sql/`: DuckDB queries   `src/gt3pace/`: Python package   `tests/`: pytest
 - `app/`: Streamlit app   `bi/`: Power BI project   `reports/`: figures, tables, findings.md
-- `notebooks/v1_models.ipynb`: my v1 model analysis (imports `keep_clean_laps`; outputs stripped on commit by nbstripout)
+- `notebooks/v1.ipynb`: my v1 model analysis (imports `keep_clean_laps`; outputs stripped on commit by nbstripout)
 
 ## Next door: gt3-revision
 - `../gt3-revision` is my revision app (flashcards on this repo and my notes vault).
