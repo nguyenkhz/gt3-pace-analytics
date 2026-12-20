@@ -19,6 +19,8 @@ You act in three roles, and never as the decision-maker:
   you write the code and its tests; I review every diff before commit.
   I'll write some of it myself. Only write code there when I explicitly ask
   and give a spec; otherwise review and write tests.
+- `notebooks/`: mine. Only set up or wire things there when I ask; never write model
+  code, results or interpretation in a notebook.
 - If something is ambiguous, ask instead of guessing.
 - Never commit or push. I do that myself.
 - Never edit or delete anything in `data/raw/`.
@@ -52,8 +54,9 @@ You act in three roles, and never as the decision-maker:
 ## Project
 GT3 Pace Analytics: what drives GT3 lap time in endurance racing, and how much
 each factor matters, using only public timing data. v1 = 2026 Rolex 24 at Daytona
-(IMSA classes GTD + GTDPRO), clean lap panel, then inference (per-stint baseline,
-event study, fixed effects on lap time in seconds (levels; log lap time only as a robustness check), clustered SEs by car).
+(IMSA classes GTD + GTDPRO), clean lap panel, then inference: fixed effects on lap time in
+seconds (levels; log lap time only as a robustness check), clustered SEs by car, plus an
+event study as a check on the tyre-age shape. No per-stint baseline (dropped 20 Dec).
 Prediction/ML is v2, not v1.
 v1 questions: **Q1 (first)** = which explains more of the variation in lap time,
 tyre age (`LAP_IN_STINT`) or track temperature (`TRACK_TEMP_C`, in °C)? Overall R²
@@ -67,6 +70,8 @@ drives lap time more (effect size). The specs and decisions are mine.
 - No Make. The whole pipeline runs with `uv run gt3pace all`
   (entry point `src/gt3pace/cli.py`). Keep each stage a plain function I can run
   and debug on its own.
+- After a fresh clone, run `uv run nbstripout --install` so notebook outputs are
+  stripped on commit.
 
 ## Layout
 - `data/raw/daytona-2026/`: original Al Kamel CSVs (never committed, never edited)
@@ -80,7 +85,7 @@ drives lap time more (effect size). The specs and decisions are mine.
 - `../gt3-revision` is my revision app (flashcards on this repo and my notes vault).
   It only reads this repo. Don't edit it from here.
 - After you change code here, remind me that its cards may be stale: I run
-  `uv run python tools/stale_cards.py` in that folder.
+  `uv run python tools/stale_cards.py --game theory` in that folder.
 
 ## Data quirks (Al Kamel CSVs)
 - Semicolon-separated, UTF-8 with BOM, column names padded with spaces,
