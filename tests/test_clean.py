@@ -264,10 +264,13 @@ def test_lapnumber_does_not_modify_input(lap_numbers):
 @pytest.fixture
 def lap_causes():
     """Already-tidy table, so flag_lap_causes is tested on its own.
-    Rows: normal, yellow, in-lap, out-lap, in-lap that is also an out-lap
-    (pitted two laps running), finish. Missing values are None, as in raw."""
+    One car, laps already in order. Rows: normal, yellow, in-lap, out-lap,
+    in-lap that is also an out-lap (pitted two laps running), finish (an
+    out-lap too, as it follows an in-lap). Missing values are None, as in raw."""
     return pd.DataFrame(
         {
+            "NUMBER": ["023"] * 6,
+            "LAP_NUMBER": [1, 2, 3, 4, 5, 6],
             "FLAG_AT_FL": ["GF", "FCY", "GF", "GF", "GF", "FF"],
             "CROSSING_FINISH_LINE_IN_PIT": [None, None, "B", None, "B", None],
             "PIT_TIME": [None, None, None, "0:01:34.013", "0:01:35.398", None],
@@ -279,7 +282,7 @@ def test_flags_true_on_right_laps(lap_causes):
     df = flag_lap_causes(lap_causes)
     assert df["IS_FCY"].tolist() == [False, True, False, False, False, False]
     assert df["IS_IN_LAP"].tolist() == [False, False, True, False, True, False]
-    assert df["IS_OUT_LAP"].tolist() == [False, False, False, True, True, False]
+    assert df["IS_OUT_LAP"].tolist() == [False, False, False, True, True, True]
 
 
 def test_flags_are_bool(lap_causes):
@@ -298,7 +301,7 @@ def test_flags_in_and_out_same_lap(lap_causes):
 def test_flags_does_not_modify_input(lap_causes):
     flag_lap_causes(lap_causes)
     assert list(lap_causes.columns) == [
-        "FLAG_AT_FL", "CROSSING_FINISH_LINE_IN_PIT", "PIT_TIME"
+        "NUMBER", "LAP_NUMBER", "FLAG_AT_FL", "CROSSING_FINISH_LINE_IN_PIT", "PIT_TIME"
     ]
 
 

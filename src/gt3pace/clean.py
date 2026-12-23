@@ -57,10 +57,12 @@ def convert_lapnumber_to_int(df: pd.DataFrame)-> pd.DataFrame:
 
 def flag_lap_causes(df: pd.DataFrame) -> pd.DataFrame: 
     """Add IS_FCY, IS_IN_LAP and IS_OUT_LAP flags: laps affected by a full-course yellow or a pit stop, from the timing columns."""
-    df = df.copy()
+    df = df.copy()    
+    df = df.sort_values(["NUMBER", "LAP_NUMBER"])
     df["IS_FCY"] = df["FLAG_AT_FL"]=="FCY"
     df["IS_IN_LAP"] = df["CROSSING_FINISH_LINE_IN_PIT"] == "B"
-    df["IS_OUT_LAP"] = df["PIT_TIME"].notna()
+    prev_in_lap = df.groupby("NUMBER")["IS_IN_LAP"].shift(1, fill_value=False)
+    df["IS_OUT_LAP"] = df["PIT_TIME"].notna() | prev_in_lap
     return df
     
 
