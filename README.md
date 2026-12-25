@@ -6,7 +6,7 @@ An econometrics project on public IMSA timing data for the 2026 Rolex 24 at Dayt
 
 ## Research questions
 - **Q1 (first):** which explains more of the variation in lap time, tyre age or track temperature? Clean laps, car fixed effects, compared by how much the overall R² drops when each factor is removed.
-- **Q2 (later):** which drives lap time more (effect size)?
+- **Q2:** which is associated with a larger change in lap time, tyre age or track temperature? (effect size)
 
 ## Approach
 - Clean lap-level panel from official IMSA timing CSVs (Time Cards and Weather)
